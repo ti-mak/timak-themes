@@ -1,0 +1,6 @@
+.DS_Store
+.env*
+*.log
+logs/
+node_modules/
+plugins/*/.claude-plugin/types/
