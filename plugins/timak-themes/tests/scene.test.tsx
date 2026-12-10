@@ -23,3 +23,15 @@ test('the Timak Orange backdrop draws its Copper Field scene under a Shader', as
   expect((await ui.find({ type: 'Svg' })) !== undefined).toBe(true)
   await ui.unmount()
 })
+
+test('the Timak Volt backdrop draws its blobs under a Shader', async ($, on) => {
+  const ui = await $.ui.mount({
+    plugin: 'timak-themes',
+    surface: 'desktop',
+    component: 'Backdrop',
+    props: { scene: 'timak-volt-blobs', plugin: 'timak-themes', glass: false, overrideColorScheme: 'dark' },
+  })
+  expect((await ui.find({ type: 'Shader' })) !== undefined).toBe(true)
+  expect((await ui.find({ type: 'Svg' })) !== undefined).toBe(true)
+  await ui.unmount()
+})
