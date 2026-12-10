@@ -1,6 +1,6 @@
 {
   "name": "timak-themes",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Two brand looks: Timak Blue (navy gradient) and Timak Orange (copper and olive). Switch with /theme-timak-blue and /theme-timak-orange.",
   "types": "./types/index.d.ts"
 }

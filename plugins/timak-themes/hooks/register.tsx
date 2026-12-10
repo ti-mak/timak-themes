@@ -2,9 +2,11 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
+import { copperSvg } from './copper.js'
 import { sceneSvg } from './scene.js'
 
 const SCENE = 'timak-blue-lights'
+const COPPER = 'timak-orange-copper-field'
 // The scene changes at these context levels only, so it shifts now and then and each change means something.
 const STAGES = [0, 25, 50, 75, 90]
 const stageOf = (percent: number) => STAGES.filter(s => percent >= s).pop() ?? 0
@@ -14,6 +16,8 @@ const fill = atom({ plugin: 'timak-themes', key: 'fill' } as const, 0)
 const busy = atom({ plugin: 'timak-themes', key: 'busy' } as const, false)
 // A percent set by `/theme-timak-blue <0-100>` to preview the scene; -1 for none.
 const preview = atom({ plugin: 'timak-themes', key: 'preview' } as const, -1)
+// How many tool calls this session: Timak Orange's corner glow swells once at each.
+const tools = atom({ plugin: 'timak-themes', key: 'tools' } as const, 0)
 
 // Timak Blue: the PSI Median Runner look. Deep navy gradient, electric blue accent.
 const psi = makeColors({
@@ -84,16 +88,7 @@ const PSI: ThemeSetArgs = {
 const TREE: ThemeSetArgs = {
   colors: tree.theme,
   overrideColorScheme: 'dark',
-  backdrop: {
-    gradient: {
-      angle: 160,
-      stops: [
-        { at: 0, color: '#1a0f08' },
-        { at: 0.45, color: '#0a0907' },
-        { at: 1, color: '#14170b' },
-      ],
-    },
-  },
+  backdrop: { scene: COPPER, glass: false },
   style: {
     Heading: { fontWeight: 'bold', color: '#d47b48' },
     UserMessage: {
@@ -174,7 +169,7 @@ export const register: Register = on => {
       await $.store.set('look', id)
       const set = await apply($, id)
       if (!set.isDrawn) return { text: `${LOOKS[id].name} saved, but not drawn here: ${set.reason}` }
-      if (id !== 'timak-blue') return { text: `${LOOKS[id].name} theme on.` }
+      const name = LOOKS[id].name
 
       // `/theme-timak-blue 80` previews the scene at 80% full; no number goes back to the real context.
       const arg = e.args.trim()
@@ -183,18 +178,19 @@ export const register: Register = on => {
         const p = Math.max(0, Math.min(100, Math.round(asked)))
         await update($, preview, () => p)
 
-        return { text: `Timak Blue theme on, previewing the scene at ${p}% context (the ${stageOf(p)}% stage). Run /theme-timak-blue alone to follow the real context again.` }
+        return { text: `${name} theme on, previewing the scene at ${p}% context (the ${stageOf(p)}% stage). Run /theme-${id} alone to follow the real context again.` }
       }
       await update($, preview, () => -1)
       await refreshFill($)
 
-      return { text: `Timak Blue theme on. The lights follow this chat's context (at the ${await read($, fill)}% stage now; they change at 25, 50, 75 and 90%).` }
+      return { text: `${name} theme on. The scene follows this chat's context (at the ${await read($, fill)}% stage now; it changes at 25, 50, 75 and 90%).` }
     })
   }
 
   // Keep the fill current: after each tool call (so it grows mid-turn) and at the end of each turn.
   on('tool.call', async ($, e, next) => {
     const result = await next(e)
+    await update($, tools, n => n + 1)
     await refreshFill($)
 
     return result
@@ -215,13 +211,23 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
-    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.scene !== SCENE) {
+    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || (e.props.scene !== SCENE && e.props.scene !== COPPER)) {
       return next(e)
     }
-    const { Svg } = $.ui.resolve(e)
+    const { Svg, Shader } = $.ui.resolve(e)
     const p = await read($, preview)
     const percent = p >= 0 ? stageOf(p) : await read($, fill)
     const isBusy = await read($, busy)
+
+    if (e.props.scene === COPPER) {
+      const pulse = (await read($, tools)) % 2
+
+      return (
+        <Shader module="./copper-shader.ts" values={{ pulse, dim: isBusy ? 1 : 0 }}>
+          <Svg source={copperSvg(percent / 100, isBusy)} alt={`Copper contour hills and rising embers, ${percent}% as warm as a full context`} isInteractive />
+        </Shader>
+      )
+    }
 
     return <Svg source={sceneSvg(percent / 100, isBusy)} alt={`Strings of blue light, ${percent}% as intense as a full context`} />
   })
