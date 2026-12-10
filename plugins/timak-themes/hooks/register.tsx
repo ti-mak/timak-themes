@@ -1,14 +1,19 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
+import type { EngineInterface, Register, SessionUsage, ThemeSetArgs } from 'claude-code'
+
+import type { Usage } from '../types'
 
 import { makeColors } from './make-colors.js'
 import { copperSvg } from './copper.js'
+import { sakuraSvg } from './sakura.js'
 import { sceneSvg } from './scene.js'
 import { VOLT_SVG } from './volt.js'
 
 const SCENE = 'timak-blue-lights'
 const COPPER = 'timak-orange-copper-field'
 const VOLT = 'timak-volt-blobs'
+const SAKURA = 'timak-sakura-sky'
+const PANE = 'timak-themes-switcher'
 // The scene changes at these context levels only, so it shifts now and then and each change means something.
 const STAGES = [0, 25, 50, 75, 90]
 const stageOf = (percent: number) => STAGES.filter(s => percent >= s).pop() ?? 0
@@ -20,6 +25,10 @@ const busy = atom({ plugin: 'timak-themes', key: 'busy' } as const, false)
 const preview = atom({ plugin: 'timak-themes', key: 'preview' } as const, -1)
 // How many tool calls this session: Timak Orange's corner glow swells once at each.
 const tools = atom({ plugin: 'timak-themes', key: 'tools' } as const, 0)
+// Which look is on, so the Sakura band and the switcher know.
+const look = atom({ plugin: 'timak-themes', key: 'look' } as const, 'timak-blue')
+// Context, limits and cost for the Sakura usage band.
+const usage = atom({ plugin: 'timak-themes', key: 'usage' } as const, { context: 0 } as Usage)
 
 // Timak Blue: the PSI Median Runner look. Deep navy gradient, electric blue accent.
 const psi = makeColors({
@@ -76,6 +85,26 @@ const volt = makeColors({
         'text-primary': '#f6f0ff',
         'text-secondary': '#d9cdf2',
         'text-muted': '#a898c8',
+      },
+    },
+  },
+})
+
+// Timak Sakura: an original anime-style sky. Indigo night grays, cherry-blossom pink accent.
+const sakura = makeColors({
+  label: 'Timak Sakura',
+  only: 'dark',
+  roles: { accent: '#ff8fb8', danger: '#ff7070', success: '#7fd99a', warning: '#ffc069', pro: '#b49cff' },
+  dark: {
+    gray: {
+      anchors: {
+        'surface-0': '#140f26',
+        'surface-1': '#1b1430',
+        'surface-2': '#221a3a',
+        'surface-3': '#231b3c',
+        'text-primary': '#fbefff',
+        'text-secondary': '#e3d4f0',
+        'text-muted': '#b4a3cc',
       },
     },
   },
@@ -160,51 +189,138 @@ const VOLT_LOOK: ThemeSetArgs = {
   },
 }
 
+const SAKURA_LOOK: ThemeSetArgs = {
+  colors: sakura.theme,
+  overrideColorScheme: 'dark',
+  backdrop: { scene: SAKURA, glass: false },
+  style: {
+    Heading: { fontWeight: 'bold', color: '#ff9ec4' },
+    UserMessage: {
+      backgroundColor: '#ffe3ee',
+      color: '#4a1030',
+      fontWeight: 'medium',
+      radius: 16,
+      paddingX: 14,
+      paddingY: 10,
+      shadow: { y: 3, blur: 12, color: '#ff8fb844' },
+    },
+    AssistantMessage: {
+      backgroundColor: '#1b1430',
+      borderColor: '#ff9ec4',
+      borderWidth: 1,
+      radius: 16,
+      paddingX: 16,
+      paddingY: 12,
+    },
+    ToolUse: { color: '#c9b8ff', fontFamily: ['mono'], backgroundColor: '#140f26', radius: 8, paddingX: 8 },
+  },
+}
+
 const LOOKS = {
   'timak-blue': { name: 'Timak Blue', look: PSI, problems: psi.problems },
   'timak-orange': { name: 'Timak Orange', look: TREE, problems: tree.problems },
   'timak-volt': { name: 'Timak Volt', look: VOLT_LOOK, problems: volt.problems },
+  'timak-sakura': { name: 'Timak Sakura', look: SAKURA_LOOK, problems: sakura.problems },
 } as const
 
 type LookId = keyof typeof LOOKS
 
 async function apply($: EngineInterface, id: LookId) {
-  const { look, problems } = LOOKS[id]
+  const { look: chosen, problems } = LOOKS[id]
+  await update($, look, () => id)
   const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
 
   if (unpainted !== undefined) {
     $.ui.toast(unpainted)
   }
   try {
-    return await $.theme.set(look)
+    return await $.theme.set(chosen)
   } catch (error) {
     $.ui.log(String(error))
-    const { style: _style, ...plain } = look
+    const { style: _style, ...plain } = chosen
 
     return $.theme.set(plain)
   }
 }
 
+// The highest warning given for this chat's context (80 or 90), so each shows once.
+let warned = 0
+
+async function takeUsage($: EngineInterface, figures: Pick<SessionUsage, 'context' | 'rateLimits' | 'cost'>) {
+  const { context, rateLimits, cost } = figures
+  const percent = context.percent ?? (context.tokens !== undefined && context.window > 0 ? (context.tokens / context.window) * 100 : 0)
+  const step = stageOf(percent)
+  await update($, fill, old => (old === step ? old : step))
+  const five = rateLimits.find(limit => limit.kind === 'five_hour')
+  const week = rateLimits.find(limit => limit.kind === 'seven_day')
+  const next: Usage = { context: Math.round(percent) }
+  if (five !== undefined) {
+    next.five = five.percentUsed
+    if (five.resetsAt !== undefined) next.fiveResetsAt = five.resetsAt
+  }
+  if (week !== undefined) next.week = week.percentUsed
+  if (cost !== undefined) next.usd = cost.usd
+  await update($, usage, () => next)
+
+  if (percent < 50) warned = 0
+  if ((await read($, look)) !== 'timak-sakura') return
+  if (percent >= 90 && warned < 90) {
+    warned = 90
+    $.ui.toast(`Context is ${Math.round(percent)}% full: night has fallen. Start a new chat soon.`)
+  } else if (percent >= 80 && warned < 80) {
+    warned = 80
+    $.ui.toast(`Context is ${Math.round(percent)}% full: the sun is setting.`)
+  }
+}
+
 async function refreshFill($: EngineInterface) {
   try {
-    const { context } = await $.session.usage()
-    const percent = context.percent ?? (context.tokens !== undefined && context.window > 0 ? (context.tokens / context.window) * 100 : 0)
-    const step = stageOf(percent)
-    await update($, fill, old => (old === step ? old : step))
+    await takeUsage($, await $.session.usage())
   } catch (error) {
     $.ui.log(`timak-themes: could not read context usage: ${String(error)}`)
   }
 }
+
+// A 12-cell bar for the band.
+function bar(percent: number) {
+  const cells = Math.max(0, Math.min(12, Math.round((percent / 100) * 12)))
+
+  return `${'█'.repeat(cells)}${'░'.repeat(12 - cells)}`
+}
+
+function tone(percent: number) {
+  return percent < 60 ? '#ff9ec4' : percent < 85 ? '#ffc069' : '#ff7070'
+}
+
+function untilReset(iso: string | undefined, now: number) {
+  if (iso === undefined) return ''
+  const ms = Date.parse(iso) - now
+  if (!Number.isFinite(ms) || ms <= 0) return ''
+  const minutes = Math.round(ms / 60000)
+
+  return minutes >= 60 ? ` (resets in ${Math.floor(minutes / 60)}h ${minutes % 60}m)` : ` (resets in ${minutes}m)`
+}
+
+// The switcher's cards: each look's own scene, still at 40% context.
+const CARDS = [
+  { id: 'timak-blue', blurb: 'Navy gradient with strings of light', scene: () => sceneSvg(0.4) },
+  { id: 'timak-orange', blurb: 'Copper contour hills and rising embers', scene: () => copperSvg(0.4) },
+  { id: 'timak-volt', blurb: 'Neon blobs that chase your clicks', scene: () => VOLT_SVG },
+  { id: 'timak-sakura', blurb: 'Anime sky that sets as the chat fills, with a usage band', scene: () => sakuraSvg(0.55) },
+] as const
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'theme-timak-blue', description: 'Switch to the Timak Blue navy gradient theme' })
     await $.command.register({ name: 'theme-timak-orange', description: 'Switch to the Timak Orange copper and olive theme' })
     await $.command.register({ name: 'theme-timak-volt', description: 'Switch to the Timak Volt neon blob theme' })
+    await $.command.register({ name: 'theme-timak-sakura', description: 'Switch to the Timak Sakura anime sky theme, with a usage band' })
+    await $.command.register({ name: 'themes', description: 'Preview your Timak themes and switch between them' })
     await update($, busy, () => false)
     const saved = await $.store.get('look')
     // 'portfolio' is the id an earlier version stored.
-    const id: LookId = saved === 'timak-orange' || saved === 'portfolio' ? 'timak-orange' : saved === 'timak-volt' ? 'timak-volt' : 'timak-blue'
+    // 'portfolio' is what an earlier version stored for Timak Orange.
+    const id: LookId = saved === 'portfolio' ? 'timak-orange' : typeof saved === 'string' && saved in LOOKS ? (saved as LookId) : 'timak-blue'
     await refreshFill($)
     const set = await apply($, id)
 
@@ -238,6 +354,86 @@ export const register: Register = on => {
     })
   }
 
+  on('command.run', { command: 'themes' }, async $ => {
+    const { isPlaced } = await $.ui.open({ id: PANE, title: 'Themes' })
+
+    return { text: isPlaced ? 'Themes pane opened: pick a look to switch.' : 'The themes pane shows in the desktop app. Switch here with /theme-timak-blue, /theme-timak-orange, /theme-timak-volt or /theme-timak-sakura.' }
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const elements = $.ui.resolve(e)
+    const { Box, Button, Text } = elements
+    // The terminal has no Svg: there the cards are words alone.
+    const Svg = 'Svg' in elements ? elements.Svg : undefined
+    const current = await read($, look)
+
+    return (
+      <Box flexDirection="column" gap={1}>
+        {CARDS.map(card => {
+          const isOn = current === card.id
+          const name = LOOKS[card.id].name
+
+          return (
+            <Button
+              key={card.id}
+              plain
+              onPress={async () => {
+                await $.store.set('look', card.id)
+                await apply($, card.id)
+              }}
+            >
+              <Box flexDirection="column" gap={0} padding={1} borderStyle="round" borderColor={isOn ? 'fill-accent' : 'border'}>
+                {Svg !== undefined && <Svg source={card.scene()} alt={`A preview of ${name}`} width={260} height={150} />}
+                <Text weight="semibold">
+                  {name}
+                  {isOn ? '  (on)' : ''}
+                </Text>
+                <Text dimColor>{card.blurb}</Text>
+              </Box>
+            </Button>
+          )
+        })}
+      </Box>
+    )
+  })
+
+  // The usage band above the message box, while Timak Sakura is on.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if ((await read($, look)) !== 'timak-sakura') return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    const u = await read($, usage)
+    const now = await $.clock.now()
+    const sky = u.context < 60 ? 'day' : u.context < 90 ? 'dusk' : 'night'
+
+    return (
+      <Box flexDirection="row" gap={2} flexWrap="wrap">
+        <Text color="#ff9ec4">✿ {sky}</Text>
+        <Text>
+          Context <Text color={tone(u.context)}>{bar(u.context)}</Text> <Text weight="semibold">{u.context}%</Text>
+        </Text>
+        {u.five !== undefined && (
+          <Text>
+            5h <Text weight="semibold" color={tone(u.five)}>{Math.round(u.five)}%</Text>
+            <Text dimColor>{untilReset(u.fiveResetsAt, now)}</Text>
+          </Text>
+        )}
+        {u.week !== undefined && (
+          <Text>
+            Week <Text weight="semibold" color={tone(u.week)}>{Math.round(u.week)}%</Text>
+          </Text>
+        )}
+        {u.usd !== undefined && <Text dimColor>${u.usd.toFixed(2)}</Text>}
+      </Box>
+    )
+  })
+
+  // Usage pushed by the engine: after each turn, and when a limit moves a point.
+  on('session.measure', async ($, e, next) => {
+    await takeUsage($, e)
+
+    return next(e)
+  })
+
   // Keep the fill current: after each tool call (so it grows mid-turn) and at the end of each turn.
   on('tool.call', async ($, e, next) => {
     const result = await next(e)
@@ -262,13 +458,23 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
-    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || (e.props.scene !== SCENE && e.props.scene !== COPPER && e.props.scene !== VOLT)) {
+    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || ![SCENE, COPPER, VOLT, SAKURA].includes(e.props.scene)) {
       return next(e)
     }
     const { Svg, Shader } = $.ui.resolve(e)
     const p = await read($, preview)
     const percent = p >= 0 ? stageOf(p) : await read($, fill)
     const isBusy = await read($, busy)
+
+    if (e.props.scene === SAKURA) {
+      const pulse = (await read($, tools)) % 2
+
+      return (
+        <Shader module="./sakura-shader.ts" values={{ pulse, dim: isBusy ? 1 : 0 }}>
+          <Svg source={sakuraSvg(percent / 100, isBusy)} alt={`An anime sky over a hillside city, ${percent < 60 ? 'in daylight' : percent < 90 ? 'at sunset' : 'at night'}: the chat's context is at the ${percent}% stage`} isInteractive />
+        </Shader>
+      )
+    }
 
     if (e.props.scene === VOLT) {
       const pulse = (await read($, tools)) % 2

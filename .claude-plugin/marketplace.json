@@ -3,6 +3,6 @@
   "owner": { "name": "Timak" },
   "description": "Timak's brand themes for Claude Code",
   "plugins": [
-    { "name": "timak-themes", "source": "./plugins/timak-themes", "description": "Timak Blue, Timak Orange and Timak Volt themes. Switch with /theme-timak-blue, /theme-timak-orange and /theme-timak-volt.", "version": "0.4.0" }
+    { "name": "timak-themes", "source": "./plugins/timak-themes", "description": "Four Timak themes (Blue, Orange, Volt, Sakura) with a /themes switcher.", "version": "0.5.0" }
   ]
 }
