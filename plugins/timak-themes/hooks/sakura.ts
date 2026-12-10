@@ -86,6 +86,11 @@ const STARS = (() => {
 
 const CLOUD = 'q60 -70 140 -30 q50 -60 130 -10 q90 -20 110 50 q60 10 40 60 h-440 q-50 -40 20 -70z'
 
+// A night veil over the whole scene, so the words of the chat (light on dark) stay readable wherever they
+// sit: with it, the brightest part of the sky at any stage is dark enough for the theme's faint text to
+// keep 4.5:1. The sky's colors still show through; measured by rendering the scene, not guessed.
+export const VEIL = 0.8
+
 const cache = new Map<string, string>()
 
 export function sakuraSvg(fill: number, isDim = false): string {
@@ -156,8 +161,8 @@ export function sakuraSvg(fill: number, isDim = false): string {
 <g fill="${blossom}"><circle cx="1452" cy="712" r="66"/><circle cx="1530" cy="700" r="70"/><circle cx="1490" cy="650" r="64"/><circle cx="1560" cy="770" r="38"/><circle cx="1410" cy="760" r="40"/></g>
 <g fill="#ffd6e5" opacity="0.5"><circle cx="1470" cy="640" r="26"/><circle cx="1540" cy="684" r="22"/><circle cx="1440" cy="700" r="18"/></g>
 </svg>
-<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><g>${petals.join('')}</g></svg>
-${isDim ? `<rect width="100%" height="100%" fill="#0b0a2a" opacity="0.18"/>` : ''}
+<rect width="100%" height="100%" fill="#0e0920" opacity="${VEIL + (isDim ? 0.06 : 0)}"/>
+<svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><g opacity="0.55">${petals.join('')}</g></svg>
 </svg>`
   cache.set(key, svg)
 

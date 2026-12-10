@@ -2,7 +2,7 @@
 // - A press throws a burst of six petals out from where it landed; they tumble down and fade within
 //   about a second and a half.
 // - `pulse` flips at each tool call: a gust carries a line of petals across the window from the right.
-// Petals are soft and slow: nothing here flashes.
+// Petals are soft, slow and see-through (under half opacity), so words they cross stay readable.
 import { abs, buffer, clamp, cos, dt, length, max, min, mix, picture, pointers, range, shader, sin, size, smoothstep, step, still, values, vec2, vec3, vec4, fract } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
@@ -60,7 +60,7 @@ export default shader({
         a = max(a, petal(vec2(p.point - vec2(x, y)), g * 3 + i, 6) * on)
       }
 
-      const alpha = clamp(a * 0.9 * (1 - v.dim * 0.3), 0, 1)
+      const alpha = clamp(a * 0.45 * (1 - v.dim * 0.3), 0, 1)
 
       return vec4(PINK * alpha, alpha)
     }),
