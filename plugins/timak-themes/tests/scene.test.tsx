@@ -69,6 +69,17 @@ test('the themes pane shows a card for each look, with previews on desktop', asy
   await ui.unmount()
 })
 
+test('the themes pane lays its cards out two to a row, on desktop and phone', async ($, on) => {
+  for (const surface of ['desktop', 'mobile'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    for (const key of ['row-0', 'row-1', 'cell-timak-blue', 'cell-timak-orange', 'cell-timak-volt', 'cell-timak-sakura']) {
+      expect((await ui.find({ key })) !== undefined).toBe(true)
+    }
+    expect(await ui.find({ key: 'row-2' })).toBe(undefined)
+    await ui.unmount()
+  }
+})
+
 test('the usage band is quiet under another look', async ($, on) => {
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /Context/ })).toBe(undefined)

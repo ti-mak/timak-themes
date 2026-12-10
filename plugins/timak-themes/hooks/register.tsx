@@ -301,10 +301,31 @@ function untilReset(iso: string | undefined, now: number) {
   return minutes >= 60 ? ` (resets in ${Math.floor(minutes / 60)}h ${minutes % 60}m)` : ` (resets in ${minutes}m)`
 }
 
+// A scene redrawn as a switcher thumbnail: wrapped in a fixed 16:10 frame so every card's preview has
+// the same shape (two scenes have no shape of their own), and its ids prefixed so four previews in one
+// pane can't borrow each other's gradients or masks.
+function thumb(scene: string, prefix: string) {
+  const inner = scene.replace(/id="([^"]+)"/g, `id="${prefix}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#${prefix}-$1)`)
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${inner}</svg>`
+}
+
+const thumbs = new Map<string, string>()
+
+function thumbOf(card: (typeof CARDS)[number]) {
+  let svg = thumbs.get(card.id)
+  if (svg === undefined) {
+    svg = thumb(card.scene(), card.id)
+    thumbs.set(card.id, svg)
+  }
+
+  return svg
+}
+
 // The switcher's cards: each look's own scene, still at 40% context.
 const CARDS = [
   { id: 'timak-blue', blurb: 'Navy gradient with strings of light', scene: () => sceneSvg(0.4) },
-  { id: 'timak-orange', blurb: 'Copper contour hills and rising embers', scene: () => copperSvg(0.4) },
+  { id: 'timak-orange', blurb: 'Copper contour hills and rising embers', scene: () => copperSvg(0.75) },
   { id: 'timak-volt', blurb: 'Neon blobs that chase your clicks', scene: () => VOLT_SVG },
   { id: 'timak-sakura', blurb: 'Anime sky that sets as the chat fills, with a usage band', scene: () => sakuraSvg(0.55) },
 ] as const
@@ -367,32 +388,53 @@ export const register: Register = on => {
     const Svg = 'Svg' in elements ? elements.Svg : undefined
     const current = await read($, look)
 
-    return (
-      <Box flexDirection="column" gap={1}>
-        {CARDS.map(card => {
-          const isOn = current === card.id
-          const name = LOOKS[card.id].name
+    const card = (one: (typeof CARDS)[number]) => {
+      const isOn = current === one.id
+      const name = LOOKS[one.id].name
 
-          return (
-            <Button
-              key={card.id}
-              plain
-              onPress={async () => {
-                await $.store.set('look', card.id)
-                await apply($, card.id)
-              }}
-            >
-              <Box flexDirection="column" gap={0} padding={1} borderStyle="round" borderColor={isOn ? 'fill-accent' : 'border'}>
-                {Svg !== undefined && <Svg source={card.scene()} alt={`A preview of ${name}`} width={260} height={150} />}
-                <Text weight="semibold">
-                  {name}
-                  {isOn ? '  (on)' : ''}
-                </Text>
-                <Text dimColor>{card.blurb}</Text>
+      return (
+        <Button
+          key={one.id}
+          plain
+          onPress={async () => {
+            await $.store.set('look', one.id)
+            await apply($, one.id)
+          }}
+        >
+          <Box flexDirection="column" gap="sm" padding="sm" borderStyle="round" borderColor={isOn ? 'fill-accent' : 'border'}>
+            {Svg !== undefined && (
+              <Box>
+                <Svg source={thumbOf(one)} alt={`A preview of ${name}`} />
               </Box>
-            </Button>
-          )
-        })}
+            )}
+            <Box flexDirection="column" gap={0}>
+              <Text weight="semibold" wrap="truncate">
+                {name}
+                {isOn ? '  (on)' : ''}
+              </Text>
+              <Text dimColor size="footnote">
+                {one.blurb}
+              </Text>
+            </Box>
+          </Box>
+        </Button>
+      )
+    }
+
+    // Two cards a row, each taking half the pane; the same small gap between preview and title on every card.
+    const rows = [CARDS.slice(0, 2), CARDS.slice(2, 4)]
+
+    return (
+      <Box flexDirection="column" gap="sm">
+        {rows.map((pair, i) => (
+          <Box key={`row-${i}`} flexDirection="row" gap="sm">
+            {pair.map(one => (
+              <Box key={`cell-${one.id}`} flexGrow={1} flexShrink={1} width="50%">
+                {card(one)}
+              </Box>
+            ))}
+          </Box>
+        ))}
       </Box>
     )
   })
