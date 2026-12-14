@@ -9,6 +9,16 @@ Four dark themes for the Code tab of the Claude desktop app. Two of them are liv
 | **Volt** | `/theme-timak-volt` | Neon blobs melting together on deep violet. They get bigger and faster as the context fills |
 | **Sakura** | `/theme-timak-sakura` | An anime-style sky over a hillside city, with falling petals. The time of day follows the context: morning when it's empty, sunset past 75%, a starry night from 90% |
 
+| Blue | Orange | Volt |
+| --- | --- | --- |
+| ![Blue: navy gradient with strings of light](docs/blue.png) | ![Orange: copper and olive glow with contour hills](docs/orange.png) | ![Volt: soft neon glows on deep violet](docs/volt.png) |
+
+| Sakura, day | Sakura, sunset | Sakura, night |
+| --- | --- | --- |
+| ![Sakura by day](docs/sakura-day.png) | ![Sakura at sunset](docs/sakura-sunset.png) | ![Sakura at night](docs/sakura-night.png) |
+
+These pictures show the backgrounds only, drawn from the theme code, without a chat on top. Volt's moving blobs appear only in the app.
+
 Sakura also adds a band above the message box with your context, 5-hour and weekly limits and session cost, plus a warning at 80% and 90% context.
 
 ## Install
