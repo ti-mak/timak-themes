@@ -1,0 +1,58 @@
+# Timak Themes
+
+Four dark themes for the Code tab of the Claude desktop app. Two of them are live scenes that react to your chat: they change as the context fills up, and respond when Claude runs a tool or you click the background.
+
+| Theme | Command | The look |
+| --- | --- | --- |
+| **Blue** (default) | `/theme-timak-blue` | Navy-to-cobalt gradient, electric-blue accent, serif headings |
+| **Orange** | `/theme-timak-orange` | Copper and olive contour hills with rising embers. More rings light up as the context fills |
+| **Volt** | `/theme-timak-volt` | Neon blobs melting together on deep violet. They get bigger and faster as the context fills |
+| **Sakura** | `/theme-timak-sakura` | An anime-style sky over a hillside city, with falling petals. The time of day follows the context: morning when it's empty, sunset past 75%, a starry night from 90% |
+
+Sakura also adds a band above the message box with your context, 5-hour and weekly limits and session cost, plus a warning at 80% and 90% context.
+
+## Install
+
+Type these in a Claude Code chat:
+
+```
+/plugin marketplace add ti-mak/timak-themes
+```
+
+```
+/plugin install timak-themes@timak-themes
+```
+
+Or, if you have the `claude` command in your terminal:
+
+```bash
+claude plugin marketplace add ti-mak/timak-themes
+```
+
+```bash
+claude plugin install timak-themes@timak-themes --scope user
+```
+
+Start a new chat afterwards. Timak Blue turns on by itself.
+
+## Use
+
+- `/themes` opens a pane with a live preview of each look. Press one to switch.
+- Or switch directly with the commands in the table. Your last choice is remembered.
+- Add a number to preview a theme at that context level, for example `/theme-timak-sakura 90`. Run the command without a number to follow the real context again.
+
+In a terminal, use the commands instead of the pane. The animated backdrops are made for the desktop app.
+
+## Remove
+
+```
+/plugin uninstall timak-themes@timak-themes
+```
+
+## How it's built
+
+Each look has a colour file and, for the animated ones, a shader that draws the backdrop on the GPU. `hooks/register.tsx` registers the commands and the themes pane. The code is in [`plugins/timak-themes`](plugins/timak-themes).
+
+## Licence
+
+[MIT](LICENSE). Use them, change them, make your own. Made by [Timak](https://github.com/ti-mak).
