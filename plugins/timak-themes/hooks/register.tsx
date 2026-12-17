@@ -439,17 +439,19 @@ export const register: Register = on => {
     )
   })
 
-  // The usage band above the message box, while Timak Sakura is on.
+  // The usage band above the message box, in every theme. The desktop app files this band in its
+  // collapsible sidebar, so there the meter beside the message box (below) shows it instead.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if ((await read($, look)) !== 'timak-sakura') return next(e)
+    if (e.surface === 'desktop') return next(e)
     const { Box, Text } = $.ui.resolve(e)
     const u = await read($, usage)
     const now = await $.clock.now()
+    const isSakura = (await read($, look)) === 'timak-sakura'
     const sky = u.context < 60 ? 'day' : u.context < 90 ? 'dusk' : 'night'
 
     return (
       <Box flexDirection="row" gap={2} flexWrap="wrap">
-        <Text color="#ff9ec4">✿ {sky}</Text>
+        {isSakura && <Text color="#ff9ec4">✿ {sky}</Text>}
         <Text>
           Context <Text color={tone(u.context)}>{bar(u.context)}</Text> <Text weight="semibold">{u.context}%</Text>
         </Text>
@@ -465,6 +467,29 @@ export const register: Register = on => {
           </Text>
         )}
         {u.usd !== undefined && <Text dimColor>${u.usd.toFixed(2)}</Text>}
+      </Box>
+    )
+  })
+
+  // The usage meter in the gutter beside the message box, always in view in the desktop chat.
+  // One short line per figure, padded to a steady width so the cell does not jump as numbers change.
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    if (e.surface !== 'desktop' || e.props.maxColumns < 12) return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    const u = await read($, usage)
+    const row = (label: string, value: string, color?: string) => (
+      <Text>
+        <Text dimColor>{label.padEnd(4)}</Text>
+        <Text weight="semibold" color={color}>{value.padStart(7)}</Text>
+      </Text>
+    )
+
+    return (
+      <Box flexDirection="column" width={11}>
+        {row('ctx', `${u.context}%`, tone(u.context))}
+        {u.five !== undefined && row('5h', `${Math.round(u.five)}%`, tone(u.five))}
+        {u.week !== undefined && row('wk', `${Math.round(u.week)}%`, tone(u.week))}
+        {u.usd !== undefined && row('cost', `$${u.usd.toFixed(2)}`)}
       </Box>
     )
   })
