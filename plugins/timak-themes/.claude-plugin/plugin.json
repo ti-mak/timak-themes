@@ -1,6 +1,6 @@
 {
   "name": "timak-themes",
-  "version": "0.5.2",
-  "description": "Four looks: Timak Blue (navy gradient), Timak Orange (copper contour field), Timak Volt (neon blobs) and Timak Sakura (anime sky with a usage band). Preview and switch with /themes.",
+  "version": "0.6.0",
+  "description": "Four looks: Timak Blue (navy gradient), Timak Orange (copper contour field), Timak Volt (neon blobs) and Timak Sakura (anime sky). Every look shows a usage meter in the chat: context, 5-hour and weekly limits, and cost. Preview and switch with /themes.",
   "types": "./types/index.d.ts"
 }

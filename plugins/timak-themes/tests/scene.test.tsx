@@ -80,27 +80,43 @@ test('the themes pane lays its cards out two to a row, on desktop and phone', as
   }
 })
 
-test('the usage band is quiet under another look', async ($, on) => {
-  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /Context/ })).toBe(undefined)
-  await ui.unmount()
-})
+const BESIDE = {
+  plugin: 'timak-themes',
+  component: 'BesidePrompt',
+  props: { maxColumns: 24, floatRows: 0, floatColumns: 0, isWorking: false, view: {} },
+} as const
 
-test('the usage band shows context, limits and cost while Timak Sakura is on', async ($, on) => {
-  // Stands for what the engine holds: the look and the latest figures.
+// Stands for what the engine holds: the look and the latest figures.
+function figures(on: Parameters<Parameters<typeof test>[1]>[1], lookId: string) {
   on('state.get', (_, e) => {
-    if (e.key === 'look') return { value: { value: 'timak-sakura', version: 1 } }
+    if (e.key === 'look') return { value: { value: lookId, version: 1 } }
     if (e.key === 'usage') return { value: { value: { context: 42, five: 18, week: 9, usd: 1.24 }, version: 1 } }
 
     return { value: { value: undefined, version: 0 } }
   })
   on('clock.now', () => ({ value: 0 }))
+}
 
-  for (const surface of ['terminal', 'desktop'] as const) {
+test('the usage band shows context, limits and cost in every look, off the desktop', async ($, on) => {
+  figures(on, 'timak-blue')
+  for (const surface of ['terminal', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect((await ui.find({ type: 'Text', text: /42%/ })) !== undefined).toBe(true)
     expect((await ui.find({ type: 'Text', text: /18%/ })) !== undefined).toBe(true)
     expect((await ui.find({ type: 'Text', text: /\$1\.24/ })) !== undefined).toBe(true)
     await ui.unmount()
   }
+})
+
+test('on the desktop the figures sit beside the message box, not in the sidebar band', async ($, on) => {
+  figures(on, 'timak-volt')
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(await band.find({ type: 'Text', text: /42%/ })).toBe(undefined)
+  await band.unmount()
+
+  const beside = await $.ui.mount({ ...BESIDE, surface: 'desktop' })
+  for (const text of [/42%/, /18%/, /9%/, /\$1\.24/]) {
+    expect((await beside.find({ type: 'Text', text })) !== undefined).toBe(true)
+  }
+  await beside.unmount()
 })
