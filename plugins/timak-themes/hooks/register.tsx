@@ -253,14 +253,31 @@ async function takeUsage($: EngineInterface, figures: Pick<SessionUsage, 'contex
   await update($, fill, old => (old === step ? old : step))
   const five = rateLimits.find(limit => limit.kind === 'five_hour')
   const week = rateLimits.find(limit => limit.kind === 'seven_day')
-  const next: Usage = { context: Math.round(percent) }
-  if (five !== undefined) {
-    next.five = five.percentUsed
-    if (five.resetsAt !== undefined) next.fiveResetsAt = five.resetsAt
-  }
-  if (week !== undefined) next.week = week.percentUsed
-  if (cost !== undefined) next.usd = cost.usd
-  await update($, usage, () => next)
+  // Not every reading carries the limits (some updates report none), so a reading without them
+  // keeps the last known figures until that window resets, instead of blanking the meter.
+  const now = await $.clock.now()
+  const live = (resetsAt: string | undefined) => resetsAt === undefined || Date.parse(resetsAt) > now
+  await update($, usage, old => {
+    const next: Usage = { context: Math.round(percent) }
+    if (five !== undefined) {
+      next.five = five.percentUsed
+      if (five.resetsAt !== undefined) next.fiveResetsAt = five.resetsAt
+    } else if (old.five !== undefined && live(old.fiveResetsAt)) {
+      next.five = old.five
+      if (old.fiveResetsAt !== undefined) next.fiveResetsAt = old.fiveResetsAt
+    }
+    if (week !== undefined) {
+      next.week = week.percentUsed
+      if (week.resetsAt !== undefined) next.weekResetsAt = week.resetsAt
+    } else if (old.week !== undefined && live(old.weekResetsAt)) {
+      next.week = old.week
+      if (old.weekResetsAt !== undefined) next.weekResetsAt = old.weekResetsAt
+    }
+    if (cost !== undefined) next.usd = cost.usd
+    else if (old.usd !== undefined) next.usd = old.usd
+
+    return next
+  })
 
   if (percent < 50) warned = 0
   if ((await read($, look)) !== 'timak-sakura') return
