@@ -120,3 +120,22 @@ test('on the desktop the figures sit beside the message box, not in the sidebar 
   }
   await beside.unmount()
 })
+
+test('a usage reading without limits keeps the last known 5-hour and weekly figures', async ($, on) => {
+  let stored: unknown
+  on('state.get', (_, e) => {
+    if (e.key === 'usage') return { value: { value: { context: 30, five: 11, fiveResetsAt: '2999-01-01T00:00:00.000Z', week: 85, weekResetsAt: '2999-01-01T00:00:00.000Z', usd: 1 }, version: 1 } }
+
+    return { value: { value: undefined, version: 0 } }
+  })
+  on('state.set', (_, e) => {
+    if (e.key === 'usage') stored = e.value
+
+    return { value: { isSet: true, version: 2 } }
+  })
+  on('clock.now', () => ({ value: 0 }))
+  on('session.measure', () => ({ changed: [] }))
+
+  await $.session.measure({ context: { tokens: 40000, window: 100000, percent: 40 }, rateLimits: [], cost: { usd: 2 } })
+  expect(stored).toEqual({ context: 40, five: 11, fiveResetsAt: '2999-01-01T00:00:00.000Z', week: 85, weekResetsAt: '2999-01-01T00:00:00.000Z', usd: 2 })
+})
