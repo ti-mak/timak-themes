@@ -80,12 +80,6 @@ test('the themes pane lays its cards out two to a row, on desktop and phone', as
   }
 })
 
-const BESIDE = {
-  plugin: 'timak-themes',
-  component: 'BesidePrompt',
-  props: { maxColumns: 24, floatRows: 0, floatColumns: 0, isWorking: false, view: {} },
-} as const
-
 // Stands for what the engine holds: the look and the latest figures.
 function figures(on: Parameters<Parameters<typeof test>[1]>[1], lookId: string) {
   on('state.get', (_, e) => {
@@ -97,9 +91,9 @@ function figures(on: Parameters<Parameters<typeof test>[1]>[1], lookId: string) 
   on('clock.now', () => ({ value: 0 }))
 }
 
-test('the usage band shows context, limits and cost in every look, off the desktop', async ($, on) => {
+test('the usage band shows context, limits and cost in every look, on every surface', async ($, on) => {
   figures(on, 'timak-blue')
-  for (const surface of ['terminal', 'mobile'] as const) {
+  for (const surface of ['terminal', 'desktop', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect((await ui.find({ type: 'Text', text: /42%/ })) !== undefined).toBe(true)
     expect((await ui.find({ type: 'Text', text: /18%/ })) !== undefined).toBe(true)
@@ -108,17 +102,11 @@ test('the usage band shows context, limits and cost in every look, off the deskt
   }
 })
 
-test('on the desktop the figures sit beside the message box, not in the sidebar band', async ($, on) => {
-  figures(on, 'timak-volt')
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(await band.find({ type: 'Text', text: /42%/ })).toBe(undefined)
-  await band.unmount()
-
-  const beside = await $.ui.mount({ ...BESIDE, surface: 'desktop' })
-  for (const text of [/42%/, /18%/, /9%/, /\$1\.24/]) {
-    expect((await beside.find({ type: 'Text', text })) !== undefined).toBe(true)
-  }
-  await beside.unmount()
+test('only Timak Sakura adds its sky label to the band', async ($, on) => {
+  figures(on, 'timak-sakura')
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /dusk|day|night/ })) !== undefined).toBe(true)
+  await ui.unmount()
 })
 
 test('a usage reading without limits keeps the last known 5-hour and weekly figures', async ($, on) => {
