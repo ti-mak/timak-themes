@@ -7,12 +7,14 @@ import { makeColors } from './make-colors.js'
 import { copperSvg } from './copper.js'
 import { sakuraSvg } from './sakura.js'
 import { sceneSvg } from './scene.js'
+import { treeSvg } from './tree.js'
 import { VOLT_SVG } from './volt.js'
 
 const SCENE = 'timak-blue-lights'
 const COPPER = 'timak-orange-copper-field'
 const VOLT = 'timak-volt-blobs'
 const SAKURA = 'timak-sakura-sky'
+const DATA_TREE = 'timak-tree-data'
 const PANE = 'timak-themes-switcher'
 // The scene changes at these context levels only, so it shifts now and then and each change means something.
 const STAGES = [0, 25, 50, 75, 90]
@@ -85,6 +87,27 @@ const volt = makeColors({
         'text-primary': '#f6f0ff',
         'text-secondary': '#d9cdf2',
         'text-muted': '#a898c8',
+      },
+    },
+  },
+})
+
+// Timak Tree: the portfolio's Data Tree colours. Near-black navy, sky blue accent, the tree's coral,
+// green and violet beside it.
+const dataTree = makeColors({
+  label: 'Timak Tree',
+  only: 'dark',
+  roles: { accent: '#7CC8F5', danger: '#FF8B76', success: '#3FDDC0', warning: '#FFC069', pro: '#A78BFF' },
+  dark: {
+    gray: {
+      anchors: {
+        'surface-0': '#050E1D',
+        'surface-1': '#0A1628',
+        'surface-2': '#0F1E34',
+        'surface-3': '#152842',
+        'text-primary': '#E6F2FA',
+        'text-secondary': '#C4D7E6',
+        'text-muted': '#A3BDD2',
       },
     },
   },
@@ -216,11 +239,38 @@ const SAKURA_LOOK: ThemeSetArgs = {
   },
 }
 
+const DATA_TREE_LOOK: ThemeSetArgs = {
+  colors: dataTree.theme,
+  overrideColorScheme: 'dark',
+  backdrop: { scene: DATA_TREE, glass: false },
+  style: {
+    Heading: { fontWeight: 'bold', color: '#7CC8F5' },
+    UserMessage: {
+      backgroundColor: '#CFE6F6',
+      color: '#0A1B2E',
+      fontWeight: 'medium',
+      radius: [16, 16, 4, 16],
+      paddingX: 14,
+      paddingY: 10,
+    },
+    AssistantMessage: {
+      backgroundColor: '#0A1628',
+      borderColor: '#1A3550',
+      borderWidth: 1,
+      radius: [4, 14, 14, 14],
+      paddingX: 16,
+      paddingY: 12,
+    },
+    ToolUse: { color: '#7FDDF0', fontFamily: ['mono'], backgroundColor: '#071A2B', borderColor: '#1F8FB0', borderWidth: 1, radius: 8, paddingX: 8 },
+  },
+}
+
 const LOOKS = {
   'timak-blue': { name: 'Timak Blue', look: PSI, problems: psi.problems },
   'timak-orange': { name: 'Timak Orange', look: TREE, problems: tree.problems },
   'timak-volt': { name: 'Timak Volt', look: VOLT_LOOK, problems: volt.problems },
   'timak-sakura': { name: 'Timak Sakura', look: SAKURA_LOOK, problems: sakura.problems },
+  'timak-tree': { name: 'Timak Tree', look: DATA_TREE_LOOK, problems: dataTree.problems },
 } as const
 
 type LookId = keyof typeof LOOKS
@@ -344,7 +394,8 @@ const CARDS = [
   { id: 'timak-blue', blurb: 'Navy gradient with strings of light', scene: () => sceneSvg(0.4) },
   { id: 'timak-orange', blurb: 'Copper contour hills and rising embers', scene: () => copperSvg(0.75) },
   { id: 'timak-volt', blurb: 'Neon blobs that chase your clicks', scene: () => VOLT_SVG },
-  { id: 'timak-sakura', blurb: 'Anime sky that sets as the chat fills, with a usage band', scene: () => sakuraSvg(0.55) },
+  { id: 'timak-sakura', blurb: 'Anime sky that sets as the chat fills', scene: () => sakuraSvg(0.55) },
+  { id: 'timak-tree', blurb: 'The portfolio tree, shedding more leaves as the chat fills', scene: () => treeSvg(0.5) },
 ] as const
 
 export const register: Register = on => {
@@ -352,7 +403,8 @@ export const register: Register = on => {
     await $.command.register({ name: 'theme-timak-blue', description: 'Switch to the Timak Blue navy gradient theme' })
     await $.command.register({ name: 'theme-timak-orange', description: 'Switch to the Timak Orange copper and olive theme' })
     await $.command.register({ name: 'theme-timak-volt', description: 'Switch to the Timak Volt neon blob theme' })
-    await $.command.register({ name: 'theme-timak-sakura', description: 'Switch to the Timak Sakura anime sky theme, with a usage band' })
+    await $.command.register({ name: 'theme-timak-sakura', description: 'Switch to the Timak Sakura anime sky theme' })
+    await $.command.register({ name: 'theme-timak-tree', description: 'Switch to the Timak Tree theme: the portfolio tree with falling leaves' })
     await $.command.register({ name: 'themes', description: 'Preview your Timak themes and switch between them' })
     await update($, busy, () => false)
     const saved = await $.store.get('look')
@@ -395,7 +447,7 @@ export const register: Register = on => {
   on('command.run', { command: 'themes' }, async $ => {
     const { isPlaced } = await $.ui.open({ id: PANE, title: 'Themes' })
 
-    return { text: isPlaced ? 'Themes pane opened: pick a look to switch.' : 'The themes pane shows in the desktop app. Switch here with /theme-timak-blue, /theme-timak-orange, /theme-timak-volt or /theme-timak-sakura.' }
+    return { text: isPlaced ? 'Themes pane opened: pick a look to switch.' : 'The themes pane shows in the desktop app. Switch here with /theme-timak-blue, /theme-timak-orange, /theme-timak-volt, /theme-timak-sakura or /theme-timak-tree.' }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -438,8 +490,9 @@ export const register: Register = on => {
       )
     }
 
-    // Two cards a row, each taking half the pane; the same small gap between preview and title on every card.
-    const rows = [CARDS.slice(0, 2), CARDS.slice(2, 4)]
+    // Two cards a row, each taking half the pane (an odd last card keeps its half); the same small gap
+    // between preview and title on every card.
+    const rows = Array.from({ length: Math.ceil(CARDS.length / 2) }, (_, i) => CARDS.slice(i * 2, i * 2 + 2))
 
     return (
       <Box flexDirection="column" gap="sm">
@@ -517,7 +570,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
-    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || ![SCENE, COPPER, VOLT, SAKURA].includes(e.props.scene)) {
+    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || ![SCENE, COPPER, VOLT, SAKURA, DATA_TREE].includes(e.props.scene)) {
       return next(e)
     }
     const { Svg, Shader } = $.ui.resolve(e)
@@ -531,6 +584,14 @@ export const register: Register = on => {
       return (
         <Shader module="./sakura-shader.ts" values={{ pulse, dim: isBusy ? 1 : 0 }}>
           <Svg source={sakuraSvg(percent / 100, isBusy)} alt={`An anime sky over a hillside city, ${percent < 60 ? 'in daylight' : percent < 90 ? 'at sunset' : 'at night'}: the chat's context is at the ${percent}% stage`} isInteractive />
+        </Shader>
+      )
+    }
+
+    if (e.props.scene === DATA_TREE) {
+      return (
+        <Shader module="./tree-shader.ts" values={{ fill: percent / 100, busy: isBusy ? 1 : 0 }}>
+          <Svg source={treeSvg(percent / 100, isBusy)} alt={`The portfolio's data tree, swaying, with a pile of fallen leaves: the chat's context is at the ${percent}% stage`} isInteractive />
         </Shader>
       )
     }

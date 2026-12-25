@@ -1,6 +1,6 @@
 # Timak Themes
 
-Four dark themes for the Code tab of the Claude desktop app. Two of them are live scenes that react to your chat: they change as the context fills up, and respond when Claude runs a tool or you click the background.
+Five dark themes for the Code tab of the Claude desktop app. Most of them are live scenes that react to your chat: they change as the context fills up, and respond when Claude runs a tool or you click the background.
 
 | Theme | Command | The look |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ Four dark themes for the Code tab of the Claude desktop app. Two of them are liv
 | **Orange** | `/theme-timak-orange` | Copper and olive contour hills with rising embers. More rings light up as the context fills |
 | **Volt** | `/theme-timak-volt` | Neon blobs melting together on deep violet. They get bigger and faster as the context fills |
 | **Sakura** | `/theme-timak-sakura` | An anime-style sky over a hillside city, with falling petals. The time of day follows the context: morning when it's empty, sunset past 75%, a starry night from 90% |
+| **Tree** | `/theme-timak-tree` | The data tree from Timak's portfolio, always fully grown. As the context fills, more leaves fall, a pile builds up along the bottom and the tree sways harder |
 
 | Blue | Orange | Volt |
 | --- | --- | --- |
@@ -17,9 +18,13 @@ Four dark themes for the Code tab of the Claude desktop app. Two of them are liv
 | --- | --- | --- |
 | ![Sakura by day](docs/sakura-day.png) | ![Sakura at sunset](docs/sakura-sunset.png) | ![Sakura at night](docs/sakura-night.png) |
 
-These pictures show the backgrounds only, drawn from the theme code, without a chat on top. Volt's moving blobs appear only in the app.
+| Tree, empty chat | Tree, full chat |
+| --- | --- |
+| ![Tree with an empty chat](docs/tree-empty.png) | ![Tree with a full chat and a pile of leaves](docs/tree-full.png) |
 
-Sakura also adds a band above the message box with your context, 5-hour and weekly limits and session cost, plus a warning at 80% and 90% context.
+These pictures show the backgrounds only, drawn from the theme code, without a chat on top. Volt's moving blobs and Tree's falling leaves appear only in the app.
+
+Every theme adds a band above the message box with your context, 5-hour and weekly limits and session cost. Sakura also warns at 80% and 90% context.
 
 ## Install
 

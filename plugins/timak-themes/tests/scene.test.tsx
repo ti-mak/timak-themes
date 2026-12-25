@@ -36,6 +36,22 @@ test('the Timak Volt backdrop draws its blobs under a Shader', async ($, on) => 
   await ui.unmount()
 })
 
+test('the Timak Tree backdrop draws the tree under the falling leaves shader, at every stage', async ($, on) => {
+  let fill = 0
+  on('state.get', (_, e) => (e.key === 'fill' ? { value: { value: fill, version: 1 } } : { value: { value: undefined, version: 0 } }))
+  for (fill of [0, 25, 50, 75, 90]) {
+    const ui = await $.ui.mount({
+      plugin: 'timak-themes',
+      surface: 'desktop',
+      component: 'Backdrop',
+      props: { scene: 'timak-tree-data', plugin: 'timak-themes', glass: false, overrideColorScheme: 'dark' },
+    })
+    expect((await ui.find({ type: 'Shader' })) !== undefined).toBe(true)
+    expect((await ui.find({ type: 'Svg' })) !== undefined).toBe(true)
+    await ui.unmount()
+  }
+})
+
 test('the Timak Sakura backdrop draws its sky under a Shader', async ($, on) => {
   const ui = await $.ui.mount({
     plugin: 'timak-themes',
@@ -62,7 +78,7 @@ const BAND = {
 
 test('the themes pane shows a card for each look, with previews on desktop', async ($, on) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  for (const name of ['Timak Blue', 'Timak Orange', 'Timak Volt', 'Timak Sakura']) {
+  for (const name of ['Timak Blue', 'Timak Orange', 'Timak Volt', 'Timak Sakura', 'Timak Tree']) {
     expect((await ui.find({ type: 'Text', text: new RegExp(name) })) !== undefined).toBe(true)
   }
   expect((await ui.find({ type: 'Svg' })) !== undefined).toBe(true)
@@ -72,16 +88,18 @@ test('the themes pane shows a card for each look, with previews on desktop', asy
 test('the themes pane lays its cards out two to a row, on desktop and phone', async ($, on) => {
   for (const surface of ['desktop', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    for (const key of ['row-0', 'row-1', 'cell-timak-blue', 'cell-timak-orange', 'cell-timak-volt', 'cell-timak-sakura']) {
+    for (const key of ['row-0', 'row-1', 'row-2', 'cell-timak-blue', 'cell-timak-orange', 'cell-timak-volt', 'cell-timak-sakura', 'cell-timak-tree']) {
       expect((await ui.find({ key })) !== undefined).toBe(true)
     }
-    expect(await ui.find({ key: 'row-2' })).toBe(undefined)
+    expect(await ui.find({ key: 'row-3' })).toBe(undefined)
     await ui.unmount()
   }
 })
 
 // Stands for what the engine holds: the look and the latest figures.
-function figures(on: Parameters<Parameters<typeof test>[1]>[1], lookId: string) {
+type On = (event: string, hook: (engine: unknown, e: { key?: string }) => unknown) => unknown
+
+function figures(on: On, lookId: string) {
   on('state.get', (_, e) => {
     if (e.key === 'look') return { value: { value: lookId, version: 1 } }
     if (e.key === 'usage') return { value: { value: { context: 42, five: 18, week: 9, usd: 1.24 }, version: 1 } }
@@ -124,6 +142,6 @@ test('a usage reading without limits keeps the last known 5-hour and weekly figu
   on('clock.now', () => ({ value: 0 }))
   on('session.measure', () => ({ changed: [] }))
 
-  await $.session.measure({ context: { tokens: 40000, window: 100000, percent: 40 }, rateLimits: [], cost: { usd: 2 } })
+  await $.session.measure({ context: { tokens: 40000, window: 100000, percent: 40 }, rateLimits: [], cost: { usd: 2 }, changed: ['context', 'rateLimits', 'cost'] })
   expect(stored).toEqual({ context: 40, five: 11, fiveResetsAt: '2999-01-01T00:00:00.000Z', week: 85, weekResetsAt: '2999-01-01T00:00:00.000Z', usd: 2 })
 })
