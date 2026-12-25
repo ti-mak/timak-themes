@@ -1,6 +1,6 @@
 {
   "name": "timak-themes",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "Five looks: Timak Blue (navy gradient), Timak Orange (copper contour field), Timak Volt (neon blobs), Timak Sakura (anime sky) and Timak Tree (a circuit-board tree shedding leaves). Every look shows the usage band above the message box. Preview and switch with /timak-themes.",
   "types": "./types/index.d.ts"
 }
