@@ -399,13 +399,13 @@ function untilReset(iso: string | undefined, now: number) {
   return minutes >= 60 ? ` (resets in ${Math.floor(minutes / 60)}h ${minutes % 60}m)` : ` (resets in ${minutes}m)`
 }
 
-// A scene redrawn as a switcher thumbnail: wrapped in a fixed 16:10 frame so every card's preview has
-// the same shape (two scenes have no shape of their own), and its ids prefixed so four previews in one
+// A scene redrawn as a switcher thumbnail: wrapped in one wide, low frame so every card's preview has
+// the same shape (two scenes have no shape of their own), and its ids prefixed so the previews in one
 // pane can't borrow each other's gradients or masks.
 function thumb(scene: string, prefix: string) {
   const inner = scene.replace(/id="([^"]+)"/g, `id="${prefix}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#${prefix}-$1)`)
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${inner}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid slice">${inner}</svg>`
 }
 
 const thumbs = new Map<string, string>()
@@ -426,7 +426,7 @@ const CARDS = [
   { id: 'timak-orange', blurb: 'Copper contour hills and rising embers', scene: () => copperSvg(0.75) },
   { id: 'timak-volt', blurb: 'Neon blobs that chase your clicks', scene: () => VOLT_SVG },
   { id: 'timak-sakura', blurb: 'Anime sky that sets as the chat fills', scene: () => sakuraSvg(0.55) },
-  { id: 'timak-tree', blurb: 'A circuit-board tree, shedding more leaves as the chat fills', scene: () => treeSvg() },
+  { id: 'timak-tree', blurb: 'A circuit-board tree, shedding more leaves as the chat fills', scene: () => treeSvg().replace('xMinYMax', 'xMidYMid') },
 ] as const
 
 export const register: Register = on => {
@@ -529,19 +529,12 @@ export const register: Register = on => {
       )
     }
 
-    // Two cards a row, each taking half the pane (an odd last card keeps its half); the same small gap
-    // between preview and title on every card.
-    const rows = Array.from({ length: Math.ceil(CARDS.length / 2) }, (_, i) => CARDS.slice(i * 2, i * 2 + 2))
-
+    // One card a row, as wide as the pane.
     return (
       <Box flexDirection="column" gap="sm">
-        {rows.map((pair, i) => (
-          <Box key={`row-${i}`} flexDirection="row" gap="sm">
-            {pair.map(one => (
-              <Box key={`cell-${one.id}`} flexGrow={1} flexShrink={1} width="50%">
-                {card(one)}
-              </Box>
-            ))}
+        {CARDS.map(one => (
+          <Box key={`cell-${one.id}`} width="100%">
+            {card(one)}
           </Box>
         ))}
       </Box>

@@ -85,13 +85,17 @@ test('the themes pane shows a card for each look, with previews on desktop', asy
   await ui.unmount()
 })
 
-test('the themes pane lays its cards out two to a row, on desktop and phone', async ($, on) => {
+test('the themes pane gives every card a row of its own, all previews one shape', async ($, on) => {
   for (const surface of ['desktop', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    for (const key of ['row-0', 'row-1', 'row-2', 'cell-timak-blue', 'cell-timak-orange', 'cell-timak-volt', 'cell-timak-sakura', 'cell-timak-tree']) {
+    for (const key of ['timak-blue', 'timak-orange', 'timak-volt', 'timak-sakura', 'timak-tree']) {
       expect((await ui.find({ key })) !== undefined).toBe(true)
     }
-    expect(await ui.find({ key: 'row-3' })).toBe(undefined)
+    const boxes = await ui.findAll({ type: 'Box' })
+    expect(boxes.some(b => b.props.flexDirection === 'row' || b.props.width === '50%')).toBe(false)
+    const previews = await ui.findAll({ type: 'Svg' })
+    expect(previews.length).toBe(5)
+    expect(previews.every(p => String((p.props as { source?: string }).source).includes('viewBox="0 0 1600 760"'))).toBe(true)
     await ui.unmount()
   }
 })
