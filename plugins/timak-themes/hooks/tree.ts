@@ -1,20 +1,16 @@
 // Timak Tree: the portfolio's Data Tree, always fully grown, at the bottom right of the window.
-// - The fuller the chat, the harder the tree sways (a skew from the trunk's foot, done with CSS).
-// - A pile of fallen leaves along the bottom grows with the chat. The leaves in the air are the
-//   shader's (tree-shader.ts).
-// - Inside the tree, as on the portfolio: each burst glows and dims in turn, the bits of data
-//   twinkle.
+// - This is a still picture. tree-shader.ts sways it, runs light and a slow glow through it, and drops
+//   the leaves in the air.
+// - A pile of fallen leaves along the bottom grows with the chat.
 // - The tree fades out toward the chat, and a dark wash over its foot keeps the usage band readable.
 // - While Claude is working the tree and the pile dim.
-import { TREE_BODY, TREE_PULSES, TREE_STYLE } from './tree-art.js'
+import { TREE_BODY, TREE_STYLE } from './tree-art.js'
 
 const W = 1300
 const H = 900
-// Where the tree's 860 by 800 box sits in the scene, and its trunk foot within it.
+// Where the tree's 860 by 800 box sits in the scene (tree-shader.ts knows it too).
 const BOX_X = W - 860 + 90
 const BOX_Y = H - 800 + 40
-const FOOT_X = BOX_X + 430
-const FOOT_Y = BOX_Y + 740
 
 // The portfolio's line colours: [bright, deep, pale] for teal, blue, indigo, coral, green, violet.
 export const LINES = [
@@ -72,26 +68,14 @@ export function treeSvg(fill: number, isBusy = false) {
   const hit = cache.get(key)
   if (hit !== undefined) return hit
 
-  // Sway: from a slow lean at an empty chat to a quick, wide one when it is full.
-  const amp = (0.25 + fill * 100 * 0.022).toFixed(2)
-  const dur = (9 - fill * 100 * 0.05).toFixed(2)
-  // Nothing over the moving tree is a mask or a see-through group: each would make the app draw the whole
-  // tree aside on every frame, and a heavy scene is slowed or held still. The ground is one flat colour, so
-  // plain washes of that colour over the tree (toward the chat, at the foot, while busy) look the same.
+  // No animation in here: the app then draws it at the screen's full sharpness, and tree-shader.ts moves it.
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" font-family="ui-monospace,Menlo,monospace" font-weight="600" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round" fill="none">` +
-    `<style>${TREE_STYLE}` +
-    `.sw{transform-origin:${FOOT_X}px ${FOOT_Y}px;animation:sw ${dur}s ease-in-out infinite alternate}` +
-    `@keyframes sw{from{transform:skewX(-${amp}deg)}to{transform:skewX(${amp}deg)}}` +
-    `.bu{animation:br 6s ease-in-out infinite alternate}@keyframes br{from{opacity:1}to{opacity:.7}}` +
-    `.tw0,.tw1,.tw2{animation:tw 2.6s ease-in-out infinite alternate}.tw1{animation-duration:3.4s;animation-delay:-1.3s}.tw2{animation-duration:1.9s;animation-delay:-.7s}` +
-    `@keyframes tw{from{opacity:.95}to{opacity:.2}}` +
-    `.pl{stroke:#fff;stroke-width:2.6;opacity:.9;stroke-dasharray:7 193;stroke-dashoffset:12;animation:pl 4s linear infinite}@keyframes pl{from{stroke-dashoffset:12}to{stroke-dashoffset:-112}}` +
-    `@media (prefers-reduced-motion:reduce){.sw,.pl,.bu,.tw0,.tw1,.tw2{animation:none}}</style>` +
+    `<style>${TREE_STYLE}</style>` +
     `<defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="${BOX_X - 40}" y1="0" x2="${BOX_X + 420}" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient>` +
     `<linearGradient id="foot" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient></defs>` +
     `<rect width="${W}" height="${H}" fill="#050E1D"/>` +
-    `<g class="sw"><g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BODY}${TREE_PULSES}</g></g>` +
+    `<g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BODY}</g>` +
     `<rect width="${BOX_X + 420}" height="${H}" fill="url(#fade)"/>` +
     `<rect x="${BOX_X}" y="${BOX_Y + 640}" width="860" height="${H - BOX_Y - 640}" fill="url(#foot)"/>` +
     pileSvg(fill) +

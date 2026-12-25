@@ -179,7 +179,7 @@ test('a redraw carries every animation on from where it was, in each animated lo
 
     return [...source.matchAll(/animation-delay:-([\d.]+)s|animation:[a-z]+ [\d.]+s[^;}]* -([\d.]+)s/g)].map(m => Number(m[1] ?? m[2]))
   }
-  for (lookScene of ['timak-blue-lights', 'timak-orange-copper-field', 'timak-sakura-sky', 'timak-tree-data']) {
+  for (lookScene of ['timak-blue-lights', 'timak-orange-copper-field', 'timak-sakura-sky']) {
     now = 1_000_000
     const before = await delays()
     now = 1_030_000
@@ -206,15 +206,26 @@ test('/theme-timak-tree never turns glass on, which blanks the backdrop in the a
   expect(set).toEqual([false])
 })
 
-test('in Timak Tree a command reply sits on a solid card, in the app only', async ($, on) => {
+test('in Timak Tree replies sit on a solid card, in the app only', async ($, on) => {
   let lookId = 'timak-tree'
   on('state.get', (_, e) => ({ value: { value: e.key === 'look' ? lookId : undefined, version: 1 } }))
-  const reply = { plugin: 'timak-themes', component: 'CommandOutput', props: { command: 'cost', args: '', text: 'All good', isErrored: false } } as const
-  for (const [id, surface, isCard] of [['timak-tree', 'desktop', true], ['timak-blue', 'desktop', false], ['timak-tree', 'terminal', false]] as const) {
-    lookId = id
-    const ui = await $.ui.mount({ ...reply, surface } as never)
-    const boxes = await ui.findAll({ type: 'Box' })
-    expect(boxes.some(box => (box.props as { backgroundColor?: string }).backgroundColor === '#12243D')).toBe(isCard)
-    await ui.unmount()
+  const command = { plugin: 'timak-themes', component: 'CommandOutput', props: { command: 'cost', args: '', text: 'All good', isErrored: false } }
+  const reply = { plugin: 'timak-themes', component: 'AssistantMessage', props: { text: 'All good', isFirstOfReply: true } }
+  for (const row of [command, reply]) {
+    for (const [id, surface, isCard] of [['timak-tree', 'desktop', true], ['timak-blue', 'desktop', false], ['timak-tree', 'terminal', false]] as const) {
+      lookId = id
+      const ui = await $.ui.mount({ ...row, surface } as never)
+      const boxes = await ui.findAll({ type: 'Box' })
+      expect(boxes.some(box => (box.props as { backgroundColor?: string }).backgroundColor === '#12243D')).toBe(isCard)
+      await ui.unmount()
+    }
   }
+})
+
+test('the Timak Tree drawing holds no animation, which would make the app draw it at half sharpness', async ($, on) => {
+  on('state.get', () => ({ value: { value: undefined, version: 0 } }))
+  const ui = await $.ui.mount({ plugin: 'timak-themes', surface: 'desktop', component: 'Backdrop', props: { scene: 'timak-tree-data', plugin: 'timak-themes', glass: false, overrideColorScheme: 'dark' } })
+  const svg = await ui.find({ type: 'Svg' })
+  expect(/animation|@keyframes|<animate/.test(String((svg?.props as { source?: string }).source))).toBe(false)
+  await ui.unmount()
 })
