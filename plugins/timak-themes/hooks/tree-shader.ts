@@ -70,7 +70,7 @@ function onLimb(limb: number, along: number): Vec2 {
   const box = vec2(mix(LIMBS.at(limb * PER + i), LIMBS.at(limb * PER + i + 1), f - i))
   const k = unit()
 
-  return vec2(size.x - (770 - box.x) * k, (760 - box.y) * k)
+  return vec2(size.x - (940 - box.x) * k, (760 - box.y) * k)
 }
 
 function hash(a: number, b: number) {
@@ -123,7 +123,7 @@ export default shader({
         const dir = vec2(ahead / max(length(ahead), 0.001))
         const edge = mix(-1, 1, vertex % 2)
         const at = vec2(here + sway(here) + vec2(-dir.y, dir.x) * edge * 2.2 * unit())
-        const side = smoothstep(0.42, 0.72, at.x / size.x)
+        const side = smoothstep(0.24, 0.5, at.x / size.x)
 
         return { at: vec2(at / size * 2 - 1), a: vec4(edge, back, side, 0), hide: still > 0.5 || head > 1.1 }
       },
