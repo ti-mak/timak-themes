@@ -250,15 +250,18 @@ const DATA_TREE_LOOK: ThemeSetArgs = {
       paddingX: 14,
       paddingY: 10,
     },
+    // A solid, lighter card with a clear edge, so replies stand out from the near-black sky wherever
+    // they sit, over the tree or not.
     AssistantMessage: {
-      backgroundColor: '#0A1628',
-      borderColor: '#1A3550',
+      backgroundColor: '#12243D',
+      borderColor: '#2E5477',
       borderWidth: 1,
       radius: [4, 14, 14, 14],
       paddingX: 16,
       paddingY: 12,
+      shadow: { y: 4, blur: 16, color: '#00000080' },
     },
-    ToolUse: { color: '#7FDDF0', fontFamily: ['mono'], backgroundColor: '#071A2B', borderColor: '#1F8FB0', borderWidth: 1, radius: 8, paddingX: 8 },
+    ToolUse: { color: '#7FDDF0', fontFamily: ['mono'], backgroundColor: '#0B2236', borderColor: '#1F8FB0', borderWidth: 1, radius: 8, paddingX: 8 },
   },
 }
 
