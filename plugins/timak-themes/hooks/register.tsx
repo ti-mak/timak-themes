@@ -240,7 +240,7 @@ const SAKURA_LOOK: ThemeSetArgs = {
 const treeInputs = dataTree.theme.inputs
 const TREE_COLORS: ThemeSetArgs['colors'] = {
   ...dataTree.theme,
-  inputs: { ...treeInputs, dark: { ...treeInputs.dark, 'bg-user-message': '#1D4166', 'text-user-message': '#E6F2FA' } as Record<string, `#${string}`> },
+  inputs: { ...treeInputs, dark: { ...treeInputs.dark, 'bg-user-message': '#16304E', 'text-user-message': '#E6F2FA' } as Record<string, `#${string}`> },
 }
 
 const DATA_TREE_LOOK: ThemeSetArgs = {
@@ -252,7 +252,7 @@ const DATA_TREE_LOOK: ThemeSetArgs = {
   style: {
     Heading: { fontWeight: 'bold', color: '#7CC8F5' },
     UserMessage: {
-      backgroundColor: '#1D4166',
+      backgroundColor: '#16304E',
       color: '#E6F2FA',
       radius: [16, 16, 4, 16],
       paddingX: 14,
@@ -406,7 +406,7 @@ const CARDS = [
   { id: 'timak-orange', blurb: 'Copper contour hills and rising embers', scene: () => copperSvg(0.75) },
   { id: 'timak-volt', blurb: 'Neon blobs that chase your clicks', scene: () => VOLT_SVG },
   { id: 'timak-sakura', blurb: 'Anime sky that sets as the chat fills', scene: () => sakuraSvg(0.55) },
-  { id: 'timak-tree', blurb: 'The portfolio tree, shedding more leaves as the chat fills', scene: () => treeSvg(0.5) },
+  { id: 'timak-tree', blurb: 'A circuit-board tree, shedding more leaves as the chat fills', scene: () => treeSvg(0.5) },
 ] as const
 
 export const register: Register = on => {
@@ -415,7 +415,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'theme-timak-orange', description: 'Switch to the Timak Orange copper and olive theme' })
     await $.command.register({ name: 'theme-timak-volt', description: 'Switch to the Timak Volt neon blob theme' })
     await $.command.register({ name: 'theme-timak-sakura', description: 'Switch to the Timak Sakura anime sky theme' })
-    await $.command.register({ name: 'theme-timak-tree', description: 'Switch to the Timak Tree theme: the portfolio tree with falling leaves' })
+    await $.command.register({ name: 'theme-timak-tree', description: 'Switch to the Timak Tree theme: a circuit-board tree with falling leaves' })
     await $.command.register({ name: 'themes', description: 'Preview your Timak themes and switch between them' })
     await update($, busy, () => false)
     const saved = await $.store.get('look')
@@ -425,11 +425,18 @@ export const register: Register = on => {
     await refreshFill($)
     const set = await apply($, id)
 
-    if (!set.isDrawn) {
-      $.ui.status(set.reason)
-    }
+    // Nothing draws it yet, as after /reload-plugins: the session.attach hook below sends it again.
+    if (!set.isDrawn) $.ui.log(set.reason)
 
     return next(e)
+  })
+
+  // The app joining the session: send it the look again, so one changed by a reload draws at once.
+  on('session.attach', async ($, e, next) => {
+    const attached = await next(e)
+    if (e.surface !== 'terminal') await apply($, (await read($, look)) as LookId)
+
+    return attached
   })
 
   for (const id of Object.keys(LOOKS) as LookId[]) {
@@ -578,6 +585,21 @@ export const register: Register = on => {
     )
   })
 
+  // The person's own messages, a typed command among them: the app's bubble is see-through, so a solid one
+  // goes under it, at the right as the app has it.
+  on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
+    if (e.surface === 'terminal' || (await read($, look)) !== 'timak-tree') return next(e)
+    const { Box } = $.ui.resolve(e)
+
+    return (
+      <Box flexDirection="row" justifyContent="flex-end">
+        <Box backgroundColor="#16304E" borderStyle="round" borderColor="#3B73A6">
+          {await next(e)}
+        </Box>
+      </Box>
+    )
+  })
+
   on('ui.render', { component: 'CommandOutput' }, async ($, e, next) => {
     if (e.surface === 'terminal' || (await read($, look)) !== 'timak-tree') return next(e)
     const { Box } = $.ui.resolve(e)
@@ -643,7 +665,7 @@ export const register: Register = on => {
     if (e.props.scene === DATA_TREE) {
       return (
         <Shader module="./tree-shader.ts" values={{ fill: percent / 100, busy: isBusy ? 1 : 0 }}>
-          <Svg source={treeSvg(percent / 100, isBusy)} alt={`The portfolio's data tree, swaying, with a pile of fallen leaves: the chat's context is at ${percent}%`} isInteractive />
+          <Svg source={treeSvg(percent / 100, isBusy)} alt={`A circuit-board tree, swaying, with a pile of fallen leaves: the chat's context is at ${percent}%`} isInteractive />
         </Shader>
       )
     }
