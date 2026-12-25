@@ -145,7 +145,7 @@ export default shader({
         return { at: vec2(at / size * 2 - 1), a: vec4(edge, back, side, 0), hide: still > 0.5 || head > 1.1 }
       },
       spot => {
-        const alpha = (1 - smoothstep(0.35, 1, abs(spot.a.x))) * (1 - spot.a.y) * spot.a.z * 0.95 * (1 - v.busy * 0.4)
+        const alpha = (1 - smoothstep(0.35, 1, abs(spot.a.x))) * (1 - spot.a.y) * spot.a.z * 0.6 * (1 - v.busy * 0.4)
 
         return vec4(vec3(alpha), alpha)
       },
@@ -180,7 +180,7 @@ export default shader({
         const at = vec2((spot + corner) / size * 2 - 1)
         const rot = mix(t * (0.6 + h2) + h3 * 6.3, h2 * 6.3, lies)
         // Quiet behind the app's own boxes; a little dimmer while Claude works.
-        const alpha = 0.95 * (1 - hush(spot)) * (1 - v.busy * 0.2)
+        const alpha = 0.75 * (1 - hush(spot)) * (1 - v.busy * 0.2)
 
         return { at, a: vec4(corner, cos(rot), sin(rot)), b: vec4(4.4 + h2 * 3.8, h3, fract(h2 * 7.13), alpha), hide: n >= shown || lies * step(room, 40) > 0.5 }
       },
