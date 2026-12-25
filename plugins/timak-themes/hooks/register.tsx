@@ -29,6 +29,9 @@ const look = atom({ plugin: 'timak-themes', key: 'look' } as const, 'timak-blue'
 // Context, limits and cost for the Sakura usage band.
 const usage = atom({ plugin: 'timak-themes', key: 'usage' } as const, { context: 0 } as Usage)
 
+// The person's messages that came with pictures, their latest forty: Timak Tree leaves the app to draw those.
+const pictured = atom({ plugin: 'timak-themes', key: 'pictured' } as const, [] as string[])
+
 // Timak Blue: the PSI Median Runner look. Deep navy gradient, electric blue accent.
 const psi = makeColors({
   label: 'Timak Blue',
@@ -417,7 +420,7 @@ const CARDS = [
   { id: 'timak-orange', blurb: 'Copper contour hills and rising embers', scene: () => copperSvg(0.75) },
   { id: 'timak-volt', blurb: 'Neon blobs that chase your clicks', scene: () => VOLT_SVG },
   { id: 'timak-sakura', blurb: 'Anime sky that sets as the chat fills', scene: () => sakuraSvg(0.55) },
-  { id: 'timak-tree', blurb: 'A circuit-board tree, shedding more leaves as the chat fills', scene: () => treeSvg(0.5) },
+  { id: 'timak-tree', blurb: 'A circuit-board tree, shedding more leaves as the chat fills', scene: () => treeSvg() },
 ] as const
 
 export const register: Register = on => {
@@ -597,18 +600,35 @@ export const register: Register = on => {
     )
   })
 
-  // A typed command, in a solid bubble of its own. The person's other messages keep the app's bubble, which
-  // holds their pictures and its buttons, and get their colour from the theme. (Wrapped in a Box, as in
-  // v0.10.0, the app's bubble narrows to a part of the Box and leaves a gap.)
+  // Notes which messages carry pictures, for the hook below: a drawing of ours would leave them out.
+  on('prompt.submit', async ($, e, next) => {
+    if ((e.attachments?.length ?? 0) > 0) await update($, pictured, list => [...list, e.text.trim()].slice(-40))
+
+    return next(e)
+  })
+
+  // The person's messages, in a solid bubble of our own. The theme has colours for the app's bubble, but the
+  // app leaves them out while macOS's Increase Contrast is on, and its own fill is see-through. (Wrapped
+  // tightly in a Box, as in v0.10.0, the app's bubble narrows to a part of the Box and leaves a gap.)
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
-    const text = e.props.text.trim()
-    if (e.surface === 'terminal' || !/^\/[a-z][\w:-]*( [^\n]*)?$/i.test(text) || (await read($, look)) !== 'timak-tree') return next(e)
+    const isMine = e.props.from === undefined && e.props.task === undefined
+    if (e.surface === 'terminal' || !isMine || (await read($, look)) !== 'timak-tree') return next(e)
     const { Box, Text } = $.ui.resolve(e)
+    const text = e.props.text.trim()
+    // With pictures, or nothing to write out: the app's bubble, on a card as wide as the chat.
+    if (text === '' || text.includes('[Image') || (await read($, pictured)).includes(text)) {
+      return (
+        <Box backgroundColor="#16304E" borderStyle="round" borderColor="#3B73A6" paddingX={1} paddingY={1}>
+          {await next(e)}
+        </Box>
+      )
+    }
+    const isCommand = /^\/[a-z][\w:-]*( [^\n]*)?$/i.test(text)
 
     return (
-      <Box flexDirection="row" justifyContent="flex-end">
-        <Box backgroundColor="#16304E" borderStyle="round" borderColor="#3B73A6" paddingX={2} paddingY={1}>
-          <Text color="#A9D8F8">{text}</Text>
+      <Box flexDirection="row" justifyContent="flex-end" paddingLeft={8}>
+        <Box backgroundColor="#16304E" borderStyle="round" borderColor="#3B73A6" paddingX={2} paddingY={1} flexShrink={1}>
+          <Text color={isCommand ? '#A9D8F8' : '#E6F2FA'}>{text}</Text>
         </Box>
       </Box>
     )
@@ -679,7 +699,7 @@ export const register: Register = on => {
     if (e.props.scene === DATA_TREE) {
       return (
         <Shader module="./tree-shader.ts" values={{ fill: percent / 100, busy: isBusy ? 1 : 0 }}>
-          <Svg source={treeSvg(percent / 100, isBusy)} alt={`A circuit-board tree, swaying, with a pile of fallen leaves: the chat's context is at ${percent}%`} isInteractive />
+          <Svg source={treeSvg(isBusy)} alt={`A circuit-board tree, swaying, with a pile of fallen leaves: the chat's context is at ${percent}%`} isInteractive />
         </Shader>
       )
     }

@@ -231,12 +231,14 @@ test('the Timak Tree drawing holds no animation, which would make the app draw i
   await ui.unmount()
 })
 
-test('a message that is no command keeps the bubble of the app', async ($, on) => {
-  on('state.get', (_, e) => ({ value: { value: e.key === 'look' ? 'timak-tree' : undefined, version: 1 } }))
-  for (const text of ['center the tree', '/tmp/a.png is the picture', '/themes\nand more']) {
+test('a message gets a bubble with its words, and one with pictures keeps the app\'s bubble', async ($, on) => {
+  on('state.get', (_, e) => ({ value: { value: e.key === 'look' ? 'timak-tree' : e.key === 'pictured' ? ['current view'] : undefined, version: 1 } }))
+  for (const [text, isOurs] of [['center the tree\n\nand the leaves', true], ['/themes', true], ['current view', false]] as const) {
     const ui = await $.ui.mount({ plugin: 'timak-themes', component: 'UserMessage', surface: 'desktop', props: { text, origin: { kind: 'composer' }, isExpanded: true } } as never)
     const boxes = await ui.findAll({ type: 'Box' })
-    expect(boxes.some(box => (box.props as { backgroundColor?: string }).backgroundColor === '#16304E')).toBe(false)
+    const texts = await ui.findAll({ type: 'Text' })
+    expect(boxes.some(box => (box.props as { backgroundColor?: string }).backgroundColor === '#16304E')).toBe(true)
+    expect(texts.some(t => ['#E6F2FA', '#A9D8F8'].includes(String((t.props as { color?: string }).color)))).toBe(isOurs)
     await ui.unmount()
   }
 })

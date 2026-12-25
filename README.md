@@ -8,7 +8,7 @@ Five dark themes for the Code tab of the Claude desktop app. Most of them are li
 | **Orange** | `/theme-timak-orange` | Copper and olive contour hills with rising embers. More rings light up as the context fills |
 | **Volt** | `/theme-timak-volt` | Neon blobs melting together on deep violet. They get bigger and faster as the context fills |
 | **Sakura** | `/theme-timak-sakura` | An anime-style sky over a hillside city, with falling petals. The time of day follows the context: morning when it's empty, sunset past 75%, a starry night from 90% |
-| **Tree** | `/theme-timak-tree` | A tree drawn as a circuit board, always fully grown. As the context fills, more leaves fall, a pile builds up along the bottom and the tree sways harder |
+| **Tree** | `/theme-timak-tree` | A tree drawn as a circuit board, always fully grown. As the context fills, more leaves fall, heaps build up beside the message box and the tree sways harder |
 
 | Blue | Orange | Volt |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Five dark themes for the Code tab of the Claude desktop app. Most of them are li
 | --- | --- |
 | ![Tree with an empty chat](docs/tree-empty.png) | ![Tree with a full chat and a pile of leaves](docs/tree-full.png) |
 
-These pictures show the backgrounds only, drawn from the theme code, without a chat on top. Volt's moving blobs and Tree's falling leaves appear only in the app.
+These pictures show the backgrounds only, drawn from the theme code, without a chat on top. Tree's leaves are added as the app draws them; Volt's moving blobs appear only in the app.
 
 Every theme adds a band above the message box with bars for your 5-hour and weekly limits, then context, then session cost, so you can see usage with the sidebar closed. Sakura also warns at 80% and 90% context.
 

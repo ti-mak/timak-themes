@@ -1,22 +1,25 @@
 // Timak Tree in motion, played on the GPU: the tree itself (a still Svg) swaying, a slow glow through its
 // branches, light running along its traces, and falling leaves.
-// - The fuller the chat (`fill`, 0 to 1), the harder the tree sways and the more leaves are in the air: a few
-//   at an empty chat, about a hundred when it is full, and the ones that join later fall faster.
+// - The fuller the chat (`fill`, 0 to 1), the harder the tree sways and the more leaves are in the air: two
+//   dozen at an empty chat, 120 when it is full, and the ones that join later fall faster.
 // - Leaves are the portfolio's: a round head on a short stem, now and then a square "pixel", in its six
-//   line colours. They drift down and to the left, swaying, and fade toward the chat.
+//   line colours. They drift down and to the left, swaying, and gather in a heap on each side of the chat.
+// - Just above the message box the scene hushes, as the app's own boxes there have no fill.
 // - `busy` dims them while Claude is working; under Reduce Motion everything holds still.
 // Why the motion is here and not in the Svg: the app takes a picture of the Svg for the shader. A still one is
 // taken once, at the screen's full sharpness. One with CSS animation is taken many times a second, and is
 // held to about 1.4 million pixels, half of what a Retina window has, which left the tree soft up to v0.9.5.
 // The shader must stay cheap too, as a dear one is drawn less sharp: keep `validate` at 2.00 weak.
-import { abs, clamp, cos, dot, floor, fract, length, max, min, mix, picture, scene, shader, shapes, sin, size, smoothstep, step, still, table, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, clamp, composer, cos, dot, floor, fract, length, max, min, mix, picture, scene, shader, shapes, sin, size, smoothstep, step, still, table, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { vec2 as Vec2, vec3 as Vec3 } from 'claude-code/shader'
 
 const v = values({ fill: [0, 1], busy: [0, 1] })
 
 // The most leaves in the air, and half the side of the square each is drawn in, in points.
-const LEAVES = 110
-const HALF = 15
+const LEAVES = 120
+const HALF = 23
+// The most leaves lying in the two heaps, one on each side of the chat.
+const PILE = 130
 
 // The points light climbs, 20 for each of 12 limbs, in the tree's 860 by 800 box. Written by circuit.py.
 const PER = 20
@@ -49,7 +52,7 @@ const LIMBS = table([
 ])
 // </limbs>
 
-// The scene is 1300 by 900 and fills the window from its bottom right corner: how many points one of its units is.
+// The scene is 1300 by 900 and fills the window from its bottom left corner: how many points one of its units is.
 function unit() {
   return max(size.x / 1300, size.y / 900)
 }
@@ -70,7 +73,18 @@ function onLimb(limb: number, along: number): Vec2 {
   const box = vec2(mix(LIMBS.at(limb * PER + i), LIMBS.at(limb * PER + i + 1), f - i))
   const k = unit()
 
-  return vec2(size.x - (940 - box.x) * k, (760 - box.y) * k)
+  return vec2(box.x * k, (760 - box.y) * k)
+}
+
+// How much the scene hushes at a place, 0 to 1: just above the message box, where the app puts boxes with
+// no fill of their own (its next step, its task list, its feedback question), so their words stay readable.
+function hush(at: Vec2) {
+  const left = composer.x * size.x
+  const right = composer.z * size.x
+  const up = at.y - composer.w * size.y
+  const across = smoothstep(left - 50, left, at.x) * (1 - smoothstep(right, right + 50, at.x))
+
+  return 0.74 * across * (1 - smoothstep(165, 240, up))
 }
 
 function hash(a: number, b: number) {
@@ -108,7 +122,10 @@ export default shader({
       const k = unit()
       const glow = 0.28 * sin(p.point.x / k * 0.017 + t * 1.2) * sin(p.point.y / k * 0.021 - t * 0.9) * (1 - still)
 
-      return vec4(clamp(c + (c - vec3(0.0196, 0.0549, 0.1137)) * glow, 0, 1), 1)
+      const ground = vec3(0.0196, 0.0549, 0.1137)
+      const lit = vec3(clamp(c + (c - ground) * glow, 0, 1))
+
+      return vec4(mix(lit, ground, hush(p.point)), 1)
     }),
     // Light climbing the limbs: a short bright dash up each, at its own pace.
     shapes(
@@ -123,7 +140,7 @@ export default shader({
         const dir = vec2(ahead / max(length(ahead), 0.001))
         const edge = mix(-1, 1, vertex % 2)
         const at = vec2(here + sway(here) + vec2(-dir.y, dir.x) * edge * 2.2 * unit())
-        const side = smoothstep(0.24, 0.5, at.x / size.x)
+        const side = 1 - hush(at)
 
         return { at: vec2(at / size * 2 - 1), a: vec4(edge, back, side, 0), hide: still > 0.5 || head > 1.1 }
       },
@@ -133,31 +150,39 @@ export default shader({
         return vec4(vec3(alpha), alpha)
       },
     ),
+    // The leaves: first those in the air, then those lying in the heaps.
     shapes(
-      { count: 4, instances: LEAVES, cover: 0.08, draw: 'strip' },
+      { count: 4, instances: LEAVES + PILE, cover: 0.24, draw: 'strip' },
       (vertex, instance) => {
         const t = time * (1 - still)
-        const shown = 4 + (LEAVES - 4) * v.fill * v.fill
+        const lies = step(LEAVES, instance)
+        const n = instance - LEAVES * lies
+        const shown = mix(24 + (LEAVES - 24) * v.fill, 26 + (PILE - 26) * v.fill, lies)
         const h1 = hash(instance, 1.3)
         const h2 = hash(instance, 7.7)
         const h3 = hash(instance, 13.1)
         // How far down its fall it is, 0 to 1, and which fall this is, so each one starts somewhere new.
-        const speed = (30 + h2 * 18) * (1 + instance / LEAVES)
+        const speed = (30 + h2 * 18) * (1 + n / LEAVES)
         const tall = size.y + HALF * 2
         const run = h1 + (t * speed) / tall
         const fall = fract(run)
         const h4 = hash(instance, floor(run) + 23.9)
         const swing = sin(t * (0.7 + h3 * 0.9) + h1 * 40) * 14
-        const x = h4 * size.x * 1.2 - fall * size.y * 0.35 + swing
-        const y = size.y + HALF - fall * tall
+        const air = vec2(h4 * size.x * 1.2 - fall * size.y * 0.35 + swing, size.y + HALF - fall * tall)
+        // A heap lies on the strip around the message box, on both sides of the chat, highest at the window's edge.
+        const isRight = step(0.5, fract(n * 0.5) * 2)
+        const room = mix(composer.x * size.x, (1 - composer.z) * size.x, isRight)
+        const out = h1 * h1 * room
+        const slope = 1 - out / max(room, 1)
+        const rest = vec2(mix(out, size.x - out, isRight), composer.w * size.y + 38 + h3 * (12 + 62 * v.fill) * slope)
+        const spot = vec2(mix(air, rest, lies))
         const corner = vec2(mix(-HALF, HALF, vertex % 2), mix(-HALF, HALF, step(2, vertex)))
-        const at = vec2((vec2(x, y) + corner) / size * 2 - 1)
-        const rot = t * (0.6 + h2) + h3 * 6.3
-        // Faint over the chat on the left, full near the tree; dimmer while Claude works.
-        const side = mix(0.4, 1, smoothstep(0.12, 0.55, x / size.x))
-        const alpha = 0.85 * side * (1 - v.busy * 0.4)
+        const at = vec2((spot + corner) / size * 2 - 1)
+        const rot = mix(t * (0.6 + h2) + h3 * 6.3, h2 * 6.3, lies)
+        // Quiet behind the app's own boxes; a little dimmer while Claude works.
+        const alpha = 0.95 * (1 - hush(spot)) * (1 - v.busy * 0.2)
 
-        return { at, a: vec4(corner, cos(rot), sin(rot)), b: vec4(2.8 + h2 * 2.8, h3, fract(h2 * 7.13), alpha), hide: instance >= shown }
+        return { at, a: vec4(corner, cos(rot), sin(rot)), b: vec4(4.4 + h2 * 3.8, h3, fract(h2 * 7.13), alpha), hide: n >= shown || lies * step(room, 40) > 0.5 }
       },
       spot => {
         const local = vec2(spot.a.xy)
@@ -170,7 +195,10 @@ export default shader({
         const rx = abs(dot(local, dir))
         const ry = abs(dot(local, vec2(-dir.y, dir.x)))
         const d = mix(min(dHead, dStem), max(rx, ry) - r * 0.8, step(0.75, spot.b.y))
-        const alpha = (1 - smoothstep(-spot.px * 0.6, spot.px * 0.6, d)) * spot.b.w
+        // Its shape, and a soft light around it.
+        const shape = 1 - smoothstep(-spot.px * 0.6, spot.px * 0.6, d)
+        const halo = 1 - smoothstep(0, r * 1.3, d)
+        const alpha = max(shape, halo * halo * 0.3) * spot.b.w
 
         return vec4(tone(spot.b.z) * alpha, alpha)
       },
