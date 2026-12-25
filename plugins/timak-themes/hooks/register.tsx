@@ -528,6 +528,27 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const { Box, Text } = $.ui.resolve(e)
     const u = await read($, usage)
+    // In the app, a slim bar: a colored fill of whole-percent width in a track a third of a line tall.
+    // The terminal gets the 12-cell text bar.
+    const meter = (name: string, percent: number, after = '') => {
+      const whole = Math.max(0, Math.min(100, Math.round(percent)))
+
+      return e.surface === 'terminal' ? (
+        <Text>
+          {name} <Text color={tone(whole)}>{bar(whole)}</Text> <Text weight="semibold">{whole}%</Text>
+          <Text dimColor>{after}</Text>
+        </Text>
+      ) : (
+        <Box flexDirection="row" gap={1} alignItems="center">
+          <Text>{name}</Text>
+          <Box width={10} height={0.3} backgroundColor="promptBorder" borderStyle="round" overflow="hidden">
+            <Box width={`${whole}%`} height={0.3} backgroundColor={tone(whole)} borderStyle="round" />
+          </Box>
+          <Text weight="semibold">{whole}%</Text>
+          {after !== '' && <Text dimColor>{after}</Text>}
+        </Box>
+      )
+    }
     const now = await $.clock.now()
     const isSakura = (await read($, look)) === 'timak-sakura'
     const sky = u.context < 60 ? 'day' : u.context < 90 ? 'dusk' : 'night'
@@ -535,20 +556,9 @@ export const register: Register = on => {
     return (
       <Box flexDirection="row" gap={2} flexWrap="wrap">
         {isSakura && <Text color="#ff9ec4">✿ {sky}</Text>}
-        {u.five !== undefined && (
-          <Text>
-            5h <Text color={tone(u.five)}>{bar(u.five)}</Text> <Text weight="semibold">{Math.round(u.five)}%</Text>
-            <Text dimColor>{untilReset(u.fiveResetsAt, now)}</Text>
-          </Text>
-        )}
-        {u.week !== undefined && (
-          <Text>
-            Week <Text color={tone(u.week)}>{bar(u.week)}</Text> <Text weight="semibold">{Math.round(u.week)}%</Text>
-          </Text>
-        )}
-        <Text>
-          Context <Text color={tone(u.context)}>{bar(u.context)}</Text> <Text weight="semibold">{u.context}%</Text>
-        </Text>
+        {u.five !== undefined && meter('5h', u.five, untilReset(u.fiveResetsAt, now))}
+        {u.week !== undefined && meter('Week', u.week)}
+        {meter('Context', u.context)}
         {u.usd !== undefined && <Text dimColor>${u.usd.toFixed(2)}</Text>}
       </Box>
     )

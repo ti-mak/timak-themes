@@ -3,10 +3,10 @@
 // - A pile of fallen leaves along the bottom grows with the chat. The leaves in the air are the
 //   shader's (tree-shader.ts).
 // - Inside the tree, as on the portfolio: each burst turns slowly back and forth, the bits of data
-//   twinkle, and light climbs the limbs.
+//   twinkle.
 // - The tree fades out toward the chat, and a dark wash over its foot keeps the usage band readable.
 // - While Claude is working the tree and the pile dim.
-import { TREE_BODY, TREE_PULSES, TREE_STYLE } from './tree-art.js'
+import { TREE_BODY, TREE_STYLE } from './tree-art.js'
 
 const W = 1300
 const H = 900
@@ -85,16 +85,14 @@ export function treeSvg(fill: number, isBusy = false) {
     `@keyframes fl{from{transform:skewX(-${(Number(amp) * 0.28).toFixed(2)}deg)}to{transform:skewX(${(Number(amp) * 0.28).toFixed(2)}deg)}}` +
     `.bu{transform-box:fill-box;transform-origin:50% 50%;animation:tu 9s ease-in-out infinite alternate}` +
     `@keyframes tu{from{transform:rotate(-6deg)}to{transform:rotate(6deg) scale(1.04)}}` +
-    `.bits>*{animation:tw 2.6s ease-in-out infinite alternate}.bits>:nth-child(2n){animation-duration:3.4s}.bits>:nth-child(3n){animation-delay:-1.3s}.bits>:nth-child(5n){animation-duration:1.9s}` +
+    `.tw0,.tw1,.tw2{animation:tw 2.6s ease-in-out infinite alternate}.tw1{animation-duration:3.4s;animation-delay:-1.3s}.tw2{animation-duration:1.9s;animation-delay:-.7s}` +
     `@keyframes tw{from{opacity:.95}to{opacity:.2}}` +
-    `.pl{fill:none;stroke:#fff;stroke-width:2.6;opacity:.85;stroke-dasharray:9 191;animation:cl linear infinite}` +
-    `@keyframes cl{from{stroke-dashoffset:9}to{stroke-dashoffset:-100}}` +
-    `@media (prefers-reduced-motion:reduce){.sw,.fl,.bu,.bits>*{animation:none}.pl{display:none}}</style>` +
+    `@media (prefers-reduced-motion:reduce){.sw,.fl,.bu,.tw0,.tw1,.tw2{animation:none}}</style>` +
     `<defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="${BOX_X + 69}" y1="0" x2="${BOX_X + 533}" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>` +
     `<mask id="toward-chat"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#fade)"/></mask>` +
     `<linearGradient id="foot" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset=".37" stop-color="#050E1D" stop-opacity=".9"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient></defs>` +
     `<rect width="${W}" height="${H}" fill="#050E1D"/>` +
-    `<g mask="url(#toward-chat)" opacity="${dim}"><g class="sw"><g class="fl"><g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BODY}${TREE_PULSES}</g></g></g>` +
+    `<g mask="url(#toward-chat)" opacity="${dim}"><g class="sw"><g class="fl"><g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BODY}</g></g></g>` +
     `<rect x="${BOX_X}" y="${BOX_Y + 560}" width="860" height="${H - BOX_Y - 560}" fill="url(#foot)"/></g>` +
     `<g opacity="${dim}">${pileSvg(fill)}</g></svg>`
   // The context now moves a point at a time, so keep only the latest few scenes.
