@@ -239,8 +239,7 @@ const SAKURA_LOOK: ThemeSetArgs = {
 const DATA_TREE_LOOK: ThemeSetArgs = {
   colors: dataTree.theme,
   overrideColorScheme: 'dark',
-  // Light, mostly clear glass: the strip under the message box shows the tree instead of a solid panel.
-  backdrop: { scene: DATA_TREE, glass: { blur: 4, opacity: 0.35, tint: '#050E1D' } },
+  backdrop: { scene: DATA_TREE, glass: false },
   style: {
     Heading: { fontWeight: 'bold', color: '#7CC8F5' },
     UserMessage: {
@@ -528,9 +527,10 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const { Box, Text } = $.ui.resolve(e)
     const u = await read($, usage)
-    // In the app, a slim bar: a colored fill of whole-percent width in a track a third of a line tall.
+    // In the app, a slim bar as in the Timak Tree mockup: a colored fill of whole-percent width in a
+    // dark track a third of a line tall (red from 90%).
     // The terminal gets the 12-cell text bar.
-    const meter = (name: string, percent: number, after = '') => {
+    const meter = (name: string, percent: number, after = '', fillColor = '#3FCBE6') => {
       const whole = Math.max(0, Math.min(100, Math.round(percent)))
 
       return e.surface === 'terminal' ? (
@@ -541,8 +541,8 @@ export const register: Register = on => {
       ) : (
         <Box flexDirection="row" gap={1} alignItems="center">
           <Text>{name}</Text>
-          <Box width={10} height={0.3} backgroundColor="promptBorder" borderStyle="round" overflow="hidden">
-            <Box width={`${whole}%`} height={0.3} backgroundColor={tone(whole)} borderStyle="round" />
+          <Box width={12} height={0.3} backgroundColor="#1A2D45" overflow="hidden">
+            <Box width={`${whole}%`} height={0.3} backgroundColor={whole >= 90 ? '#FF7070' : fillColor} />
           </Box>
           <Text weight="semibold">{whole}%</Text>
           {after !== '' && <Text dimColor>{after}</Text>}
@@ -556,9 +556,9 @@ export const register: Register = on => {
     return (
       <Box flexDirection="row" gap={2} flexWrap="wrap">
         {isSakura && <Text color="#ff9ec4">✿ {sky}</Text>}
-        {u.five !== undefined && meter('5h', u.five, untilReset(u.fiveResetsAt, now))}
-        {u.week !== undefined && meter('Week', u.week)}
-        {meter('Context', u.context)}
+        {u.five !== undefined && meter('5-hour', u.five, untilReset(u.fiveResetsAt, now), '#5B8CFF')}
+        {u.week !== undefined && meter('Weekly', u.week, '', '#A78BFF')}
+        {meter('Context', u.context, '', '#22C3E6')}
         {u.usd !== undefined && <Text dimColor>${u.usd.toFixed(2)}</Text>}
       </Box>
     )

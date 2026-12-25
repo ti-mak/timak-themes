@@ -2,7 +2,7 @@
 // - The fuller the chat, the harder the tree sways (a skew from the trunk's foot, done with CSS).
 // - A pile of fallen leaves along the bottom grows with the chat. The leaves in the air are the
 //   shader's (tree-shader.ts).
-// - Inside the tree, as on the portfolio: each burst turns slowly back and forth, the bits of data
+// - Inside the tree, as on the portfolio: each burst glows and dims in turn, the bits of data
 //   twinkle.
 // - The tree fades out toward the chat, and a dark wash over its foot keeps the usage band readable.
 // - While Claude is working the tree and the pile dim.
@@ -83,8 +83,7 @@ export function treeSvg(fill: number, isBusy = false) {
     `.fl{transform-origin:${FOOT_X}px ${FOOT_Y}px;animation:fl ${(Number(dur) * 0.37).toFixed(2)}s ease-in-out infinite alternate}` +
     `@keyframes sw{from{transform:skewX(-${amp}deg)}to{transform:skewX(${amp}deg)}}` +
     `@keyframes fl{from{transform:skewX(-${(Number(amp) * 0.28).toFixed(2)}deg)}to{transform:skewX(${(Number(amp) * 0.28).toFixed(2)}deg)}}` +
-    `.bu{transform-box:fill-box;transform-origin:50% 50%;animation:tu 9s ease-in-out infinite alternate}` +
-    `@keyframes tu{from{transform:rotate(-6deg)}to{transform:rotate(6deg) scale(1.04)}}` +
+    `.bu{animation:br 6s ease-in-out infinite alternate}@keyframes br{from{opacity:1}to{opacity:.6}}` +
     `.tw0,.tw1,.tw2{animation:tw 2.6s ease-in-out infinite alternate}.tw1{animation-duration:3.4s;animation-delay:-1.3s}.tw2{animation-duration:1.9s;animation-delay:-.7s}` +
     `@keyframes tw{from{opacity:.95}to{opacity:.2}}` +
     `@media (prefers-reduced-motion:reduce){.sw,.fl,.bu,.tw0,.tw1,.tw2{animation:none}}</style>` +

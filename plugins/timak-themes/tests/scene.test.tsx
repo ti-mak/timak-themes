@@ -126,9 +126,9 @@ test('the band leads with bars for the 5-hour and weekly limits, then context', 
   const [row] = await ui.findAll({ type: 'Box' })
   const shown = row?.text ?? ''
   // 18% fills 2 of 12 cells, 9% fills 1, 42% fills 5.
-  expect(shown.includes('5h ██░░░░░░░░░░ 18%')).toBe(true)
-  expect(shown.includes('Week █░░░░░░░░░░░ 9%')).toBe(true)
-  expect(shown.indexOf('5h') < shown.indexOf('Week') && shown.indexOf('Week') < shown.indexOf('Context')).toBe(true)
+  expect(shown.includes('5-hour ██░░░░░░░░░░ 18%')).toBe(true)
+  expect(shown.includes('Weekly █░░░░░░░░░░░ 9%')).toBe(true)
+  expect(shown.indexOf('5-hour') < shown.indexOf('Weekly') && shown.indexOf('Weekly') < shown.indexOf('Context')).toBe(true)
   await ui.unmount()
 })
 
