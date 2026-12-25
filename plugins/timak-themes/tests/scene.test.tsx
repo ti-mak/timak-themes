@@ -206,17 +206,18 @@ test('/theme-timak-tree never turns glass on, which blanks the backdrop in the a
   expect(set).toEqual([false])
 })
 
-test('in Timak Tree replies sit on a solid card, in the app only', async ($, on) => {
+test('in Timak Tree replies and your own messages sit on a solid card, in the app only', async ($, on) => {
   let lookId = 'timak-tree'
   on('state.get', (_, e) => ({ value: { value: e.key === 'look' ? lookId : undefined, version: 1 } }))
   const command = { plugin: 'timak-themes', component: 'CommandOutput', props: { command: 'cost', args: '', text: 'All good', isErrored: false } }
   const reply = { plugin: 'timak-themes', component: 'AssistantMessage', props: { text: 'All good', isFirstOfReply: true } }
-  for (const row of [command, reply]) {
+  const mine = { plugin: 'timak-themes', component: 'UserMessage', props: { text: '/reload-plugins', origin: { kind: 'composer' }, isExpanded: true } }
+  for (const [row, color] of [[command, '#12243D'], [reply, '#12243D'], [mine, '#16304E']] as const) {
     for (const [id, surface, isCard] of [['timak-tree', 'desktop', true], ['timak-blue', 'desktop', false], ['timak-tree', 'terminal', false]] as const) {
       lookId = id
       const ui = await $.ui.mount({ ...row, surface } as never)
       const boxes = await ui.findAll({ type: 'Box' })
-      expect(boxes.some(box => (box.props as { backgroundColor?: string }).backgroundColor === '#12243D')).toBe(isCard)
+      expect(boxes.some(box => (box.props as { backgroundColor?: string }).backgroundColor === color)).toBe(isCard)
       await ui.unmount()
     }
   }
@@ -228,4 +229,20 @@ test('the Timak Tree drawing holds no animation, which would make the app draw i
   const svg = await ui.find({ type: 'Svg' })
   expect(/animation|@keyframes|<animate/.test(String((svg?.props as { source?: string }).source))).toBe(false)
   await ui.unmount()
+})
+
+test('the look is sent again when the app joins the session, but not for a terminal', async ($, on) => {
+  const scenes: unknown[] = []
+  on('state.get', (_, e) => ({ value: { value: e.key === 'look' ? 'timak-tree' : undefined, version: 1 } }))
+  on('state.set', () => ({ value: { isSet: true, version: 1 } }))
+  on('session.attach', (_, e) => ({ clientId: e.clientId }))
+  on('theme.set', (_, e) => {
+    scenes.push((e as { backdrop?: { scene?: unknown } }).backdrop?.scene)
+
+    return { value: { isDrawn: true, requestId: 'backdrop' } }
+  })
+  await $.session.attach({ surface: 'terminal', clientId: 't' } as never)
+  expect(scenes).toEqual([])
+  await $.session.attach({ surface: 'desktop', clientId: 'd' } as never)
+  expect(scenes).toEqual(['timak-tree-data'])
 })

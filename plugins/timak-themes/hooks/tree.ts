@@ -1,10 +1,11 @@
-// Timak Tree: the portfolio's Data Tree, always fully grown, at the bottom right of the window.
-// - This is a still picture. tree-shader.ts sways it, runs light and a slow glow through it, and drops
+// Timak Tree: a tree drawn as a circuit board, in the portfolio's Data Tree colours, always fully grown,
+// at the bottom right of the window.
+// - This is a still picture. tree-shader.ts sways it, runs light along its traces, a slow glow through it, and drops
 //   the leaves in the air.
 // - A pile of fallen leaves along the bottom grows with the chat.
 // - The tree fades out toward the chat, and a dark wash over its foot keeps the usage band readable.
 // - While Claude is working the tree and the pile dim.
-import { TREE_BODY, TREE_STYLE } from './tree-art.js'
+import { TREE_BODY } from './tree-art.js'
 
 const W = 1300
 const H = 900
@@ -70,8 +71,7 @@ export function treeSvg(fill: number, isBusy = false) {
 
   // No animation in here: the app then draws it at the screen's full sharpness, and tree-shader.ts moves it.
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" font-family="ui-monospace,Menlo,monospace" font-weight="600" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round" fill="none">` +
-    `<style>${TREE_STYLE}</style>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" stroke-linecap="round" stroke-linejoin="round" fill="none">` +
     `<defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="${BOX_X - 40}" y1="0" x2="${BOX_X + 420}" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient>` +
     `<linearGradient id="foot" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient></defs>` +
     `<rect width="${W}" height="${H}" fill="#050E1D"/>` +

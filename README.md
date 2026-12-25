@@ -8,7 +8,7 @@ Five dark themes for the Code tab of the Claude desktop app. Most of them are li
 | **Orange** | `/theme-timak-orange` | Copper and olive contour hills with rising embers. More rings light up as the context fills |
 | **Volt** | `/theme-timak-volt` | Neon blobs melting together on deep violet. They get bigger and faster as the context fills |
 | **Sakura** | `/theme-timak-sakura` | An anime-style sky over a hillside city, with falling petals. The time of day follows the context: morning when it's empty, sunset past 75%, a starry night from 90% |
-| **Tree** | `/theme-timak-tree` | The data tree from Timak's portfolio, always fully grown. As the context fills, more leaves fall, a pile builds up along the bottom and the tree sways harder |
+| **Tree** | `/theme-timak-tree` | A tree drawn as a circuit board, always fully grown. As the context fills, more leaves fall, a pile builds up along the bottom and the tree sways harder |
 
 | Blue | Orange | Volt |
 | --- | --- | --- |
