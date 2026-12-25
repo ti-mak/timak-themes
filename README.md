@@ -24,7 +24,7 @@ Five dark themes for the Code tab of the Claude desktop app. Most of them are li
 
 These pictures show the backgrounds only, drawn from the theme code, without a chat on top. Volt's moving blobs and Tree's falling leaves appear only in the app.
 
-Every theme adds a band above the message box with your context, 5-hour and weekly limits and session cost. Sakura also warns at 80% and 90% context.
+Every theme adds a band above the message box with bars for your 5-hour and weekly limits, then context, then session cost, so you can see usage with the sidebar closed. Sakura also warns at 80% and 90% context.
 
 ## Install
 

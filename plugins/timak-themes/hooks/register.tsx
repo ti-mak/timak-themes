@@ -239,7 +239,8 @@ const SAKURA_LOOK: ThemeSetArgs = {
 const DATA_TREE_LOOK: ThemeSetArgs = {
   colors: dataTree.theme,
   overrideColorScheme: 'dark',
-  backdrop: { scene: DATA_TREE, glass: false },
+  // Light, mostly clear glass: the strip under the message box shows the tree instead of a solid panel.
+  backdrop: { scene: DATA_TREE, glass: { blur: 4, opacity: 0.35, tint: '#050E1D' } },
   style: {
     Heading: { fontWeight: 'bold', color: '#7CC8F5' },
     UserMessage: {
@@ -522,7 +523,8 @@ export const register: Register = on => {
     )
   })
 
-  // The usage band above the message box, in every theme.
+  // The usage band above the message box, in every theme: the 5-hour and weekly limits first, each
+  // with the same 12-cell bar as context, then context, then cost.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const { Box, Text } = $.ui.resolve(e)
     const u = await read($, usage)
@@ -533,20 +535,20 @@ export const register: Register = on => {
     return (
       <Box flexDirection="row" gap={2} flexWrap="wrap">
         {isSakura && <Text color="#ff9ec4">✿ {sky}</Text>}
-        <Text>
-          Context <Text color={tone(u.context)}>{bar(u.context)}</Text> <Text weight="semibold">{u.context}%</Text>
-        </Text>
         {u.five !== undefined && (
           <Text>
-            5h <Text weight="semibold" color={tone(u.five)}>{Math.round(u.five)}%</Text>
+            5h <Text color={tone(u.five)}>{bar(u.five)}</Text> <Text weight="semibold">{Math.round(u.five)}%</Text>
             <Text dimColor>{untilReset(u.fiveResetsAt, now)}</Text>
           </Text>
         )}
         {u.week !== undefined && (
           <Text>
-            Week <Text weight="semibold" color={tone(u.week)}>{Math.round(u.week)}%</Text>
+            Week <Text color={tone(u.week)}>{bar(u.week)}</Text> <Text weight="semibold">{Math.round(u.week)}%</Text>
           </Text>
         )}
+        <Text>
+          Context <Text color={tone(u.context)}>{bar(u.context)}</Text> <Text weight="semibold">{u.context}%</Text>
+        </Text>
         {u.usd !== undefined && <Text dimColor>${u.usd.toFixed(2)}</Text>}
       </Box>
     )
