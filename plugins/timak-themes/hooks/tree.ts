@@ -1,16 +1,16 @@
 // Timak Tree: a tree drawn as a circuit board, in the portfolio's Data Tree colours, always fully grown,
-// at the bottom right of the window.
+// a little right of the middle, with faint traces over the whole window behind it.
 // - This is a still picture. tree-shader.ts sways it, runs light along its traces, a slow glow through it, and drops
 //   the leaves in the air.
 // - A pile of fallen leaves along the bottom grows with the chat.
-// - The tree fades out toward the chat, and a dark wash over its foot keeps the usage band readable.
+// - The tree dims a little on its left, and a dark wash over its foot keeps the usage band readable.
 // - While Claude is working the tree and the pile dim.
-import { TREE_BODY } from './tree-art.js'
+import { TREE_BACK, TREE_BODY } from './tree-art.js'
 
 const W = 1300
 const H = 900
 // Where the tree's 860 by 800 box sits in the scene (tree-shader.ts knows it too).
-const BOX_X = W - 860 + 90
+const BOX_X = W - 860 - 80
 const BOX_Y = H - 800 + 40
 
 // The portfolio's line colours: [bright, deep, pale] for teal, blue, indigo, coral, green, violet.
@@ -72,12 +72,13 @@ export function treeSvg(fill: number, isBusy = false) {
   // No animation in here: the app then draws it at the screen's full sharpness, and tree-shader.ts moves it.
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" stroke-linecap="round" stroke-linejoin="round" fill="none">` +
-    `<defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="${BOX_X - 40}" y1="0" x2="${BOX_X + 420}" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient>` +
+    `<defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="${BOX_X}" y1="0" x2="${BOX_X + 380}" y2="0"><stop offset="0" stop-color="#050E1D" stop-opacity=".5"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient>` +
     `<linearGradient id="foot" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient></defs>` +
     `<rect width="${W}" height="${H}" fill="#050E1D"/>` +
     `<g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BODY}</g>` +
     `<rect width="${BOX_X + 420}" height="${H}" fill="url(#fade)"/>` +
-    `<rect x="${BOX_X}" y="${BOX_Y + 640}" width="860" height="${H - BOX_Y - 640}" fill="url(#foot)"/>` +
+    `<g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BACK}</g>` +
+    `<rect y="${BOX_Y + 640}" width="${W}" height="${H - BOX_Y - 640}" fill="url(#foot)"/>` +
     pileSvg(fill) +
     (isBusy ? `<rect width="${W}" height="${H}" fill="#050E1D" opacity=".4"/>` : '') +
     '</svg>'

@@ -291,6 +291,17 @@ async function apply($: EngineInterface, id: LookId) {
   }
 }
 
+// Sends the look again after a wait, for as long as no client draws it.
+const WAITS = [1000, 3000, 8000, 20000, 60000]
+function resend($: EngineInterface, turn: number) {
+  const wait = WAITS[turn]
+  if (wait === undefined) return
+  $.clock.after(wait, async () => {
+    const set = await apply($, (await read($, look)) as LookId)
+    if (!set.isDrawn) resend($, turn + 1)
+  })
+}
+
 // The highest warning given for this chat's context (80 or 90), so each shows once.
 let warned = 0
 
@@ -425,8 +436,9 @@ export const register: Register = on => {
     await refreshFill($)
     const set = await apply($, id)
 
-    // Nothing draws it yet, as after /reload-plugins: the session.attach hook below sends it again.
-    if (!set.isDrawn) $.ui.log(set.reason)
+    $.ui.status(undefined)
+    // Nothing draws it yet, as after /reload-plugins: send it again until the app takes it.
+    if (!set.isDrawn) resend($, 0)
 
     return next(e)
   })
@@ -585,16 +597,18 @@ export const register: Register = on => {
     )
   })
 
-  // The person's own messages, a typed command among them: the app's bubble is see-through, so a solid one
-  // goes under it, at the right as the app has it.
+  // A typed command, in a solid bubble of its own. The person's other messages keep the app's bubble, which
+  // holds their pictures and its buttons, and get their colour from the theme. (Wrapped in a Box, as in
+  // v0.10.0, the app's bubble narrows to a part of the Box and leaves a gap.)
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
-    if (e.surface === 'terminal' || (await read($, look)) !== 'timak-tree') return next(e)
-    const { Box } = $.ui.resolve(e)
+    const text = e.props.text.trim()
+    if (e.surface === 'terminal' || !/^\/[a-z][\w:-]*( [^\n]*)?$/i.test(text) || (await read($, look)) !== 'timak-tree') return next(e)
+    const { Box, Text } = $.ui.resolve(e)
 
     return (
       <Box flexDirection="row" justifyContent="flex-end">
-        <Box backgroundColor="#16304E" borderStyle="round" borderColor="#3B73A6">
-          {await next(e)}
+        <Box backgroundColor="#16304E" borderStyle="round" borderColor="#3B73A6" paddingX={2} paddingY={1}>
+          <Text color="#A9D8F8">{text}</Text>
         </Box>
       </Box>
     )
