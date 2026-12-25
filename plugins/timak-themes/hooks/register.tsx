@@ -426,8 +426,12 @@ const CARDS = [
   { id: 'timak-orange', blurb: 'Copper contour hills and rising embers', scene: () => copperSvg(0.75) },
   { id: 'timak-volt', blurb: 'Neon blobs that chase your clicks', scene: () => VOLT_SVG },
   { id: 'timak-sakura', blurb: 'Anime sky that sets as the chat fills', scene: () => sakuraSvg(0.55) },
-  { id: 'timak-tree', blurb: 'A circuit-board tree, shedding more leaves as the chat fills', scene: () => treeSvg().replace('xMinYMax', 'xMidYMid') },
+  { id: 'timak-tree', blurb: 'Circuit-board tree that sheds leaves', scene: () => treeSvg().replace('xMinYMax', 'xMidYMid') },
 ] as const
+
+// The app makes a card only as wide as its words, up to the pane's width. This line, drawn with no height in
+// every card, is wider than any pane, so all the cards fill it and come out the same size.
+const WIDE = 'timak '.repeat(100).trim()
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -503,6 +507,7 @@ export const register: Register = on => {
       return (
         <Button
           key={one.id}
+          label={`${name}${isOn ? ' (on)' : ''}: ${one.blurb}`}
           plain
           onPress={async () => {
             await $.store.set('look', one.id)
@@ -520,9 +525,14 @@ export const register: Register = on => {
                 {name}
                 {isOn ? '  (on)' : ''}
               </Text>
-              <Text dimColor size="footnote">
+              <Text dimColor size="footnote" wrap="truncate">
                 {one.blurb}
               </Text>
+              {Svg !== undefined && (
+                <Box height={0} overflow="hidden">
+                  <Text>{WIDE}</Text>
+                </Box>
+              )}
             </Box>
           </Box>
         </Button>

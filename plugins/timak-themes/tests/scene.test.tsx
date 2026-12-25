@@ -93,6 +93,10 @@ test('the themes pane gives every card a row of its own, all previews one shape'
     }
     const boxes = await ui.findAll({ type: 'Box' })
     expect(boxes.some(b => b.props.flexDirection === 'row' || b.props.width === '50%')).toBe(false)
+    // The same line of no height in each card holds them all at the pane's full width.
+    const spacers = boxes.filter(b => b.props.height === 0 && b.props.overflow === 'hidden')
+    expect(spacers.length).toBe(5)
+    expect(new Set(spacers.map(b => b.text)).size).toBe(1)
     const previews = await ui.findAll({ type: 'Svg' })
     expect(previews.length).toBe(5)
     expect(previews.every(p => String((p.props as { source?: string }).source).includes('viewBox="0 0 1600 760"'))).toBe(true)
