@@ -272,7 +272,7 @@ test('the Timak Tree drawing holds no animation, which would make the app draw i
 
 test('a message gets a bubble with its words, and one with pictures keeps the app\'s bubble', async ($, on) => {
   on('state.get', (_, e) => ({ value: { value: e.key === 'look' ? 'timak-tree' : e.key === 'pictured' ? ['current view'] : undefined, version: 1 } }))
-  for (const [text, isOurs] of [['center the tree\n\nand the leaves', true], ['/themes', true], ['current view', false]] as const) {
+  for (const [text, isOurs] of [['center the tree\n\nand the leaves', true], ['/timak-themes', true], ['current view', false]] as const) {
     const ui = await $.ui.mount({ plugin: 'timak-themes', component: 'UserMessage', surface: 'desktop', props: { text, origin: { kind: 'composer' }, isExpanded: true } } as never)
     const boxes = await ui.findAll({ type: 'Box' })
     const texts = await ui.findAll({ type: 'Text' })
@@ -308,4 +308,16 @@ test('an overlay covers the whole Timak Tree scene, idle and busy', async ($, on
     expect(source.endsWith(`fill="#050E1D" opacity="${opacity}"/></svg>`)).toBe(true)
     await ui.unmount()
   }
+})
+
+test('/timak-themes opens the switcher', async ($, on) => {
+  const opened: unknown[] = []
+  on('ui.open', (_, e) => {
+    opened.push((e as { id?: unknown }).id)
+
+    return { value: { isPlaced: true } }
+  })
+  const ran = await $.command.run({ command: 'timak-themes', args: '' } as never)
+  expect(JSON.stringify(ran).includes('Themes pane opened')).toBe(true)
+  expect(opened).toEqual(['timak-themes-switcher'])
 })

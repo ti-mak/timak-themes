@@ -436,7 +436,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'theme-timak-volt', description: 'Switch to the Timak Volt neon blob theme' })
     await $.command.register({ name: 'theme-timak-sakura', description: 'Switch to the Timak Sakura anime sky theme' })
     await $.command.register({ name: 'theme-timak-tree', description: 'Switch to the Timak Tree theme: a circuit-board tree with falling leaves' })
-    await $.command.register({ name: 'themes', description: 'Preview your Timak themes and switch between them' })
+    await $.command.register({ name: 'timak-themes', description: 'Preview your Timak themes and switch between them' })
     await update($, busy, () => false)
     const saved = await $.store.get('look')
     // 'portfolio' is the id an earlier version stored.
@@ -483,7 +483,7 @@ export const register: Register = on => {
     })
   }
 
-  on('command.run', { command: 'themes' }, async $ => {
+  on('command.run', { command: 'timak-themes' }, async $ => {
     const { isPlaced } = await $.ui.open({ id: PANE, title: 'Themes' })
 
     return { text: isPlaced ? 'Themes pane opened: pick a look to switch.' : 'The themes pane shows in the desktop app. Switch here with /theme-timak-blue, /theme-timak-orange, /theme-timak-volt, /theme-timak-sakura or /theme-timak-tree.' }

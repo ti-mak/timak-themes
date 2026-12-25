@@ -52,7 +52,7 @@ Start a new chat afterwards. Timak Blue turns on by itself.
 
 ## Use
 
-- `/themes` opens a pane with a live preview of each look. Press one to switch.
+- `/timak-themes` opens a pane with a live preview of each look. Press one to switch.
 - Or switch directly with the commands in the table. Your last choice is remembered.
 - Add a number to preview a theme at that context level, for example `/theme-timak-sakura 90`. Run the command without a number to follow the real context again.
 

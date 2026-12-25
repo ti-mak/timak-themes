@@ -15,6 +15,6 @@ Five dark brand looks for the Claude desktop app's Code tab, built from Timak's 
 
 **Smooth:** every scene follows the context a point at a time as the chat fills, and its animations carry on through each change instead of starting over.
 
-**Switching:** `/themes` opens a Themes pane with a live preview of each look; press one to switch. In the terminal the pane lists them by name.
+**Switching:** `/timak-themes` opens a Themes pane with a live preview of each look; press one to switch. In the terminal the pane lists them by name.
 
 The last theme you pick is remembered across sessions. Timak Blue is the default.
