@@ -140,6 +140,45 @@ test('the app draws the band with slim bars, usage first', async ($, on) => {
   await ui.unmount()
 })
 
+test('the bars take the colours of the look, in the app and the terminal', async ($, on) => {
+  let lookId = ''
+  let context = 42
+  on('state.get', (_, e) => {
+    if (e.key === 'look') return { value: { value: lookId, version: 1 } }
+    if (e.key === 'usage') return { value: { value: { context, five: 18, week: 9 }, version: 1 } }
+
+    return { value: { value: undefined, version: 0 } }
+  })
+  on('clock.now', () => ({ value: 0 }))
+  const own = {
+    'timak-blue': ['#4D8DFF', '#9B8CFF', '#9EC0FF'],
+    'timak-orange': ['#D47B48', '#A3B862', '#E0A458'],
+    'timak-volt': ['#FF2E88', '#C6FF3D', '#00E5FF'],
+    'timak-sakura': ['#FF8FB8', '#B49CFF', '#FFC069'],
+    'timak-tree': ['#5B8CFF', '#A78BFF', '#22C3E6'],
+  }
+  const reds = new Set<unknown>()
+  for (const [id, colors] of Object.entries(own)) {
+    lookId = id
+    context = 42
+    const app = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    const fills = (await app.findAll({ type: 'Box' })).filter(b => typeof b.props.width === 'string')
+    expect(fills.map(b => b.props.backgroundColor)).toEqual(colors)
+    await app.unmount()
+    const terminal = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    const bars = (await terminal.findAll({ type: 'Text' })).filter(t => /^[█░]+$/.test(t.text))
+    expect(bars.map(t => t.props.color)).toEqual(colors)
+    await terminal.unmount()
+    context = 93
+    const full = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    const last = (await full.findAll({ type: 'Box' })).filter(b => typeof b.props.width === 'string')[2]
+    expect(colors.includes(String(last?.props.backgroundColor))).toBe(false)
+    reds.add(last?.props.backgroundColor)
+    await full.unmount()
+  }
+  expect(reds.size).toBe(5)
+})
+
 test('only Timak Sakura adds its sky label to the band', async ($, on) => {
   figures(on, 'timak-sakura')
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })

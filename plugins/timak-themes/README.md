@@ -11,7 +11,7 @@ Five dark brand looks for the Claude desktop app's Code tab, built from Timak's 
 
 - **Timak Tree** (`/theme-timak-tree`): a tree drawn as a circuit board, in the data tree colours of Timak's portfolio homepage, always fully grown, at the left, with faint circuit lines over the whole window behind it and a dark overlay on top so text stays readable. As the context fills, more leaves fall (two dozen at an empty chat, 120 when it's full), heaps of them build up on both sides of the message box, and the tree sways harder. It dims while Claude works, and holds still under Reduce Motion. Replies, command output and your own messages sit on solid cards, whatever the Mac's Increase Contrast setting; a message with pictures keeps the app's own bubble inside its card. Light runs along its traces and a slow glow drifts through them. `/theme-timak-tree 80` previews it at 80%.
 
-**Usage band (every look).** A band above the message box shows the 5-hour limit (with the reset time) and the weekly limit, each with a slim bar (a 12-cell text bar in the terminal), then context with the same bar, then the session cost.
+**Usage band (every look).** A band above the message box shows the 5-hour limit (with the reset time) and the weekly limit, each with a slim bar (a 12-cell text bar in the terminal), then context with the same bar, then the session cost. The bars take the colours of the theme you're on, and turn red from 90%.
 
 **Smooth:** every scene follows the context a point at a time as the chat fills, and its animations carry on through each change instead of starting over.
 
