@@ -4,7 +4,7 @@
 //   dozen at an empty chat, 120 when it is full, and the ones that join later fall faster.
 // - Leaves are the portfolio's: a round head on a short stem, now and then a square "pixel", in its six
 //   line colours. They drift down and to the left, swaying, and gather in a heap on each side of the chat.
-// - Just above the message box the scene hushes, as the app's own boxes there have no fill.
+// - Behind the chat's column the scene hushes, as some of the app's own boxes there have no fill.
 // - `busy` dims them while Claude is working; under Reduce Motion everything holds still.
 // Why the motion is here and not in the Svg: the app takes a picture of the Svg for the shader. A still one is
 // taken once, at the screen's full sharpness. One with CSS animation is taken many times a second, and is
@@ -76,15 +76,26 @@ function onLimb(limb: number, along: number): Vec2 {
   return vec2(box.x * k, (760 - box.y) * k)
 }
 
-// How much the scene hushes at a place, 0 to 1: just above the message box, where the app puts boxes with
-// no fill of their own (its next step, its task list, its feedback question), so their words stay readable.
-function hush(at: Vec2) {
-  const left = composer.x * size.x
-  const right = composer.z * size.x
-  const up = at.y - composer.w * size.y
-  const across = smoothstep(left - 50, left, at.x) * (1 - smoothstep(right, right + 50, at.x))
+// Where the chat's column lies: its left and right edge and the message box's top, in points. The app does not
+// always say where the message box is (all noughts); then it is the app's usual column, in the middle.
+function column() {
+  const isTold = step(0.05, composer.z - composer.x)
+  const middle = size.x / 2
 
-  return 0.74 * across * (1 - smoothstep(165, 240, up))
+  return vec3(
+    mix(max(middle - 394, 0), composer.x * size.x, isTold),
+    mix(min(middle + 394, size.x), composer.z * size.x, isTold),
+    mix(108, composer.w * size.y, isTold),
+  )
+}
+
+// How much the scene hushes at a place, 0 to 1: all down the chat's column, as the app puts boxes there with no
+// fill of their own (changed files, its next step, its task list, its feedback question), so their words stay
+// readable. An empty chat has none of those, and shows the whole tree.
+function hush(at: Vec2) {
+  const c = column()
+
+  return 0.76 * smoothstep(c.x - 70, c.x, at.x) * (1 - smoothstep(c.y, c.y + 70, at.x)) * step(0.005, v.fill)
 }
 
 function hash(a: number, b: number) {
@@ -171,10 +182,11 @@ export default shader({
         const air = vec2(h4 * size.x * 1.2 - fall * size.y * 0.35 + swing, size.y + HALF - fall * tall)
         // A heap lies on the strip around the message box, on both sides of the chat, highest at the window's edge.
         const isRight = step(0.5, fract(n * 0.5) * 2)
-        const room = mix(composer.x * size.x, (1 - composer.z) * size.x, isRight)
+        const c = column()
+        const room = mix(c.x, size.x - c.y, isRight)
         const out = h1 * h1 * room
         const slope = 1 - out / max(room, 1)
-        const rest = vec2(mix(out, size.x - out, isRight), composer.w * size.y + 38 + h3 * (12 + 62 * v.fill) * slope)
+        const rest = vec2(mix(out, size.x - out, isRight), c.z + 38 + h3 * (12 + 62 * v.fill) * slope)
         const spot = vec2(mix(air, rest, lies))
         const corner = vec2(mix(-HALF, HALF, vertex % 2), mix(-HALF, HALF, step(2, vertex)))
         const at = vec2((spot + corner) / size * 2 - 1)
