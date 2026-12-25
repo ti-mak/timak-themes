@@ -436,6 +436,17 @@ export const register: Register = on => {
 
   for (const id of Object.keys(LOOKS) as LookId[]) {
     on('command.run', { command: `theme-${id}` }, async ($, e) => {
+      // `/theme-timak-tree glass` tries frosted panels, for this session only: glass once left the whole
+      // backdrop blank in the app, so it is never saved, and the plain command (or a new chat) undoes it.
+      const glass = /^glass(?:\s+(\d{1,3})%?)?$/i.exec(e.args.trim())
+      if (id === 'timak-tree' && glass !== null) {
+        const opacity = Math.min(100, Number(glass[1] ?? 20)) / 100
+        await update($, look, () => id)
+        const tried = await $.theme.set({ ...DATA_TREE_LOOK, backdrop: { scene: DATA_TREE, glass: { blur: 0, opacity } } })
+        if (!tried.isDrawn) return { text: `Glass not drawn here: ${tried.reason}` }
+
+        return { text: `Glass panels on at ${Math.round(opacity * 100)}%, for this session only. If the tree disappears, run /theme-timak-tree to bring it back.` }
+      }
       await $.store.set('look', id)
       const set = await apply($, id)
       if (!set.isDrawn) return { text: `${LOOKS[id].name} saved, but not drawn here: ${set.reason}` }
