@@ -6,7 +6,7 @@
 //   twinkle.
 // - The tree fades out toward the chat, and a dark wash over its foot keeps the usage band readable.
 // - While Claude is working the tree and the pile dim.
-import { TREE_BODY, TREE_STYLE } from './tree-art.js'
+import { TREE_BODY, TREE_PULSES, TREE_STYLE } from './tree-art.js'
 
 const W = 1300
 const H = 900
@@ -75,25 +75,28 @@ export function treeSvg(fill: number, isBusy = false) {
   // Sway: from a slow lean at an empty chat to a quick, wide one when it is full.
   const amp = (0.25 + fill * 100 * 0.022).toFixed(2)
   const dur = (9 - fill * 100 * 0.05).toFixed(2)
-  const dim = isBusy ? 0.6 : 1
+  // Nothing over the moving tree is a mask or a see-through group: each would make the app draw the whole
+  // tree aside on every frame, and a heavy scene is slowed or held still. The ground is one flat colour, so
+  // plain washes of that colour over the tree (toward the chat, at the foot, while busy) look the same.
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" font-family="ui-monospace,Menlo,monospace" font-weight="600" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round" fill="none">` +
     `<style>${TREE_STYLE}` +
     `.sw{transform-origin:${FOOT_X}px ${FOOT_Y}px;animation:sw ${dur}s ease-in-out infinite alternate}` +
-    `.fl{transform-origin:${FOOT_X}px ${FOOT_Y}px;animation:fl ${(Number(dur) * 0.37).toFixed(2)}s ease-in-out infinite alternate}` +
     `@keyframes sw{from{transform:skewX(-${amp}deg)}to{transform:skewX(${amp}deg)}}` +
-    `@keyframes fl{from{transform:skewX(-${(Number(amp) * 0.28).toFixed(2)}deg)}to{transform:skewX(${(Number(amp) * 0.28).toFixed(2)}deg)}}` +
-    `.bu{animation:br 6s ease-in-out infinite alternate}@keyframes br{from{opacity:1}to{opacity:.6}}` +
+    `.bu{animation:br 6s ease-in-out infinite alternate}@keyframes br{from{opacity:1}to{opacity:.7}}` +
     `.tw0,.tw1,.tw2{animation:tw 2.6s ease-in-out infinite alternate}.tw1{animation-duration:3.4s;animation-delay:-1.3s}.tw2{animation-duration:1.9s;animation-delay:-.7s}` +
     `@keyframes tw{from{opacity:.95}to{opacity:.2}}` +
-    `@media (prefers-reduced-motion:reduce){.sw,.fl,.bu,.tw0,.tw1,.tw2{animation:none}}</style>` +
-    `<defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="${BOX_X + 69}" y1="0" x2="${BOX_X + 533}" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>` +
-    `<mask id="toward-chat"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#fade)"/></mask>` +
-    `<linearGradient id="foot" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset=".37" stop-color="#050E1D" stop-opacity=".9"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient></defs>` +
+    `.pl{stroke:#fff;stroke-width:2.6;opacity:.9;stroke-dasharray:7 193;stroke-dashoffset:12;animation:pl 4s linear infinite}@keyframes pl{from{stroke-dashoffset:12}to{stroke-dashoffset:-112}}` +
+    `@media (prefers-reduced-motion:reduce){.sw,.pl,.bu,.tw0,.tw1,.tw2{animation:none}}</style>` +
+    `<defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="${BOX_X - 40}" y1="0" x2="${BOX_X + 420}" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient>` +
+    `<linearGradient id="foot" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#050E1D"/><stop offset="1" stop-color="#050E1D" stop-opacity="0"/></linearGradient></defs>` +
     `<rect width="${W}" height="${H}" fill="#050E1D"/>` +
-    `<g mask="url(#toward-chat)" opacity="${dim}"><g class="sw"><g class="fl"><g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BODY}</g></g></g>` +
-    `<rect x="${BOX_X}" y="${BOX_Y + 560}" width="860" height="${H - BOX_Y - 560}" fill="url(#foot)"/></g>` +
-    `<g opacity="${dim}">${pileSvg(fill)}</g></svg>`
+    `<g class="sw"><g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BODY}${TREE_PULSES}</g></g>` +
+    `<rect width="${BOX_X + 420}" height="${H}" fill="url(#fade)"/>` +
+    `<rect x="${BOX_X}" y="${BOX_Y + 640}" width="860" height="${H - BOX_Y - 640}" fill="url(#foot)"/>` +
+    pileSvg(fill) +
+    (isBusy ? `<rect width="${W}" height="${H}" fill="#050E1D" opacity=".4"/>` : '') +
+    '</svg>'
   // The context now moves a point at a time, so keep only the latest few scenes.
   if (cache.size >= 6) cache.delete(cache.keys().next().value as string)
   cache.set(key, svg)
