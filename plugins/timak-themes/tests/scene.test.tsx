@@ -190,7 +190,7 @@ test('a redraw carries every animation on from where it was, in each animated lo
   }
 })
 
-test('/theme-timak-tree glass tries see-through panels, and the plain command takes them off', async ($, on) => {
+test('/theme-timak-tree never turns glass on, which blanks the backdrop in the app', async ($, on) => {
   const set: unknown[] = []
   on('theme.set', (_, e) => {
     set.push((e as { backdrop?: { glass?: unknown } }).backdrop?.glass)
@@ -202,8 +202,6 @@ test('/theme-timak-tree glass tries see-through panels, and the plain command ta
   on('state.set', () => ({ value: { isSet: true, version: 1 } }) as never)
   on('session.usage', () => ({ value: { context: { window: 0 }, rateLimits: [], cost: { usd: 0 } } }) as never)
   on('clock.now', () => ({ value: 0 }))
-  for (const args of ['glass', '']) {
-    await $.command.run({ command: 'theme-timak-tree', args } as never)
-  }
-  expect(set).toEqual([{ blur: 0, opacity: 0.2 }, false])
+  await $.command.run({ command: 'theme-timak-tree', args: '' } as never)
+  expect(set).toEqual([false])
 })
