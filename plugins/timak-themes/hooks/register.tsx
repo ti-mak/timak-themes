@@ -276,6 +276,16 @@ const LOOKS = {
 
 type LookId = keyof typeof LOOKS
 
+// The usage band's bars, from each look's own colours: the 5-hour limit, the weekly limit, the context, the
+// track they run in, and the red a bar and its figure turn from 90% (set apart from the look's own warm tones).
+const BARS: Record<LookId, { five: string; week: string; context: string; track: string; full: string }> = {
+  'timak-blue': { five: '#4D8DFF', week: '#9B8CFF', context: '#9EC0FF', track: '#1B2B4D', full: '#FF7A6B' },
+  'timak-orange': { five: '#D47B48', week: '#A3B862', context: '#E0A458', track: '#3A3026', full: '#FF5A4A' },
+  'timak-volt': { five: '#FF2E88', week: '#C6FF3D', context: '#00E5FF', track: '#35235A', full: '#FF6A4D' },
+  'timak-sakura': { five: '#FF8FB8', week: '#B49CFF', context: '#FFC069', track: '#3D2F5E', full: '#FF5C5C' },
+  'timak-tree': { five: '#5B8CFF', week: '#A78BFF', context: '#22C3E6', track: '#1A2D45', full: '#FF7070' },
+}
+
 async function apply($: EngineInterface, id: LookId) {
   const { look: chosen, problems } = LOOKS[id]
   await update($, look, () => id)
@@ -378,10 +388,6 @@ function bar(percent: number) {
   const cells = Math.max(0, Math.min(12, Math.round((percent / 100) * 12)))
 
   return `${'█'.repeat(cells)}${'░'.repeat(12 - cells)}`
-}
-
-function tone(percent: number) {
-  return percent < 60 ? '#ff9ec4' : percent < 85 ? '#ffc069' : '#ff7070'
 }
 
 function untilReset(iso: string | undefined, now: number) {
@@ -548,39 +554,44 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     const u = await read($, usage)
     // In the app, a slim bar as in the Timak Tree mockup: a colored fill of whole-percent width in a
-    // dark track a third of a line tall (red from 90%).
+    // dark track a third of a line tall (red from 90%), in the look's own colours.
     // Short enough that all of it fits on one line in the app; narrower still in a narrow window.
     // The terminal gets the 12-cell text bar.
     const track = e.props.bodyColumns >= 80 ? 8 : 5
-    const meter = (name: string, percent: number, after = '', fillColor = '#3FCBE6') => {
+    const id = await read($, look)
+    const colors = BARS[id in BARS ? (id as LookId) : 'timak-blue']
+    const meter = (name: string, percent: number, own: string, after = '') => {
       const whole = Math.max(0, Math.min(100, Math.round(percent)))
+      const isFull = whole >= 90
+      const color = isFull ? colors.full : own
+      const figure = isFull ? <Text weight="semibold" color={colors.full}>{whole}%</Text> : <Text weight="semibold">{whole}%</Text>
 
       return e.surface === 'terminal' ? (
         <Text>
-          {name} <Text color={tone(whole)}>{bar(whole)}</Text> <Text weight="semibold">{whole}%</Text>
+          {name} <Text color={color}>{bar(whole)}</Text> {figure}
           <Text dimColor>{after}</Text>
         </Text>
       ) : (
         <Box flexDirection="row" gap={1} alignItems="center">
           <Text>{name}</Text>
-          <Box width={track} height={0.3} backgroundColor="#1A2D45" overflow="hidden">
-            <Box width={`${whole}%`} height={0.3} backgroundColor={whole >= 90 ? '#FF7070' : fillColor} />
+          <Box width={track} height={0.3} backgroundColor={colors.track} overflow="hidden">
+            <Box width={`${whole}%`} height={0.3} backgroundColor={color} />
           </Box>
-          <Text weight="semibold">{whole}%</Text>
+          {figure}
           {after !== '' && <Text dimColor>{after.replace(/^ \(resets in (.+)\)$/, '$1 left')}</Text>}
         </Box>
       )
     }
     const now = await $.clock.now()
-    const isSakura = (await read($, look)) === 'timak-sakura'
+    const isSakura = id === 'timak-sakura'
     const sky = u.context < 60 ? 'day' : u.context < 90 ? 'dusk' : 'night'
 
     return (
       <Box flexDirection="row" gap={2} flexWrap="wrap">
         {isSakura && <Text color="#ff9ec4">✿ {sky}</Text>}
-        {u.five !== undefined && meter('5-hour', u.five, untilReset(u.fiveResetsAt, now), '#5B8CFF')}
-        {u.week !== undefined && meter('Weekly', u.week, '', '#A78BFF')}
-        {meter('Context', u.context, '', '#22C3E6')}
+        {u.five !== undefined && meter('5-hour', u.five, colors.five, untilReset(u.fiveResetsAt, now))}
+        {u.week !== undefined && meter('Weekly', u.week, colors.week)}
+        {meter('Context', u.context, colors.context)}
         {u.usd !== undefined && <Text dimColor>${u.usd.toFixed(2)}</Text>}
       </Box>
     )
