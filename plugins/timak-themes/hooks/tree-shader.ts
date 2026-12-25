@@ -5,18 +5,14 @@
 //   line colours. They drift down and to the left, swaying, and fade toward the chat.
 // - `busy` dims them while Claude is working; under Reduce Motion they hold still.
 // The space is cut into cells that slide down over time, and each pixel checks only its own cell in each
-// of two layers, so the cost stays flat however many leaves there are.
+// of three layers, so the cost stays flat however many leaves there are.
 import { abs, clamp, cos, dot, floor, fract, length, max, min, mix, picture, shader, sin, size, smoothstep, step, still, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { vec2 as Vec2, vec3 as Vec3 } from 'claude-code/shader'
 
 const v = values({ fill: [0, 1], busy: [0, 1] })
 
-// A cheap hash with no sine in it (Dave Hoskins' hash12).
 function hash2(p: Vec2) {
-  let p3 = vec3(fract(vec3(p.x, p.y, p.x) * 0.1031))
-  p3 = vec3(p3 + dot(p3, vec3(p3.y + 33.33, p3.z + 33.33, p3.x + 33.33)))
-
-  return fract((p3.x + p3.y) * p3.z)
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 }
 
 // The distance from `p` to the segment from `a` to `b`.
@@ -46,11 +42,9 @@ function layer(at: Vec2, cellSize: number, fall: number, drift: number, seed: nu
   const q = vec2(at + vec2(drift * t, fall * t))
   const cell = floor(q / cellSize)
   const h = hash2(vec2(cell + seed))
-  // Most cells hold no leaf: stop there.
-  if (h > density) return vec4(0)
-  // Two more numbers for this leaf from the first, rather than hashing again.
-  const h2 = fract(h * 13.7 + 0.31)
-  const h3 = fract(h * 71.3 + 0.67)
+  const here = step(h, density)
+  const h2 = hash2(vec2(cell + seed + 17.3))
+  const h3 = hash2(vec2(cell + seed + 41.9))
   const r = 2.8 + h2 * 2.8
   // Its place in the cell, swaying side to side, kept clear of the cell's edges.
   const sway = sin(t * (0.7 + h3 * 0.9) + h * 40) * cellSize * 0.16
@@ -68,7 +62,7 @@ function layer(at: Vec2, cellSize: number, fall: number, drift: number, seed: nu
   const square = max(rx, ry) - r * 0.8
   const isSquare = step(0.75, h3)
   const d = mix(leaf, square, isSquare)
-  const cover = 1 - smoothstep(-0.6, 0.6, d)
+  const cover = (1 - smoothstep(-0.6, 0.6, d)) * here
 
   return vec4(cover, tone(fract(h2 * 7.13)))
 }
@@ -83,13 +77,16 @@ export default shader({
       const density = 0.012 + 0.19 * f * f
       const speed = 1 + f
 
-      const a = layer(p.point, 84, 34 * speed, 12 * speed, 1.7, density * 1.25, t)
-      const b = layer(p.point, 110, 46 * speed, 18 * speed, 23.1, density * 1.25, t)
+      const a = layer(p.point, 96, 38 * speed, 14 * speed, 1.7, density, t)
+      const b = layer(p.point, 74, 30 * speed, 10 * speed, 8.3, density, t)
+      const c = layer(p.point, 120, 48 * speed, 20 * speed, 23.1, density * 0.8, t)
 
       let cover = a.x
       let rgb = vec3(a.yzw)
       rgb = mix(rgb, vec3(b.yzw), step(cover, b.x))
       cover = max(cover, b.x)
+      rgb = mix(rgb, vec3(c.yzw), step(cover, c.x))
+      cover = max(cover, c.x)
 
       // Faint over the chat on the left, full near the tree; dimmer while Claude works.
       const side = mix(0.4, 1, smoothstep(0.12, 0.55, p.point.x / size.x))
