@@ -236,8 +236,15 @@ const SAKURA_LOOK: ThemeSetArgs = {
   },
 }
 
+// The person's bubble, as the app's own message colours: these draw with no `style` at all.
+const treeInputs = dataTree.theme.inputs
+const TREE_COLORS: ThemeSetArgs['colors'] = {
+  ...dataTree.theme,
+  inputs: { ...treeInputs, dark: { ...treeInputs.dark, 'bg-user-message': '#1D4166', 'text-user-message': '#E6F2FA' } as Record<string, `#${string}`> },
+}
+
 const DATA_TREE_LOOK: ThemeSetArgs = {
-  colors: dataTree.theme,
+  colors: TREE_COLORS,
   overrideColorScheme: 'dark',
   // Keep glass off: any glass here, even with no tint or blur, left the whole backdrop blank in the app
   // (tried in v0.9.0 and v0.9.3). The strip under the message box stays solid because of it.
@@ -245,24 +252,13 @@ const DATA_TREE_LOOK: ThemeSetArgs = {
   style: {
     Heading: { fontWeight: 'bold', color: '#7CC8F5' },
     UserMessage: {
-      backgroundColor: '#CFE6F6',
-      color: '#0A1B2E',
-      fontWeight: 'medium',
+      backgroundColor: '#1D4166',
+      color: '#E6F2FA',
       radius: [16, 16, 4, 16],
       paddingX: 14,
       paddingY: 10,
     },
-    // A solid, lighter card with a clear edge, so replies stand out from the near-black sky wherever
-    // they sit, over the tree or not.
-    AssistantMessage: {
-      backgroundColor: '#12243D',
-      borderColor: '#2E5477',
-      borderWidth: 1,
-      radius: [4, 14, 14, 14],
-      paddingX: 16,
-      paddingY: 12,
-      shadow: { y: 4, blur: 16, color: '#00000080' },
-    },
+    // Claude's replies get their card from the AssistantMessage hook below: a rule here did not draw.
     ToolUse: { color: '#7FDDF0', fontFamily: ['mono'], backgroundColor: '#0B2236', borderColor: '#1F8FB0', borderWidth: 1, radius: 8, paddingX: 8 },
   },
 }
@@ -568,14 +564,26 @@ export const register: Register = on => {
     )
   })
 
-  // A slash command's printed reply has no card of its own, and `style` has no rule for it, so over the
-  // tree its words sat on the branches. Give it the same solid card as Claude's replies.
+  // Claude's replies and a slash command's printed reply sit on a solid card with a clear edge, so their
+  // words never lie on the branches. (`style` has no rule for the second, and its rule for the first did
+  // not draw in the app.)
+  on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
+    if (e.surface === 'terminal' || (await read($, look)) !== 'timak-tree') return next(e)
+    const { Box } = $.ui.resolve(e)
+
+    return (
+      <Box backgroundColor="#12243D" borderStyle="round" borderColor="#2E5477" paddingX={2} paddingY={1}>
+        {await next(e)}
+      </Box>
+    )
+  })
+
   on('ui.render', { component: 'CommandOutput' }, async ($, e, next) => {
     if (e.surface === 'terminal' || (await read($, look)) !== 'timak-tree') return next(e)
     const { Box } = $.ui.resolve(e)
 
     return (
-      <Box backgroundColor="#12243D" paddingX={2} paddingY={1}>
+      <Box backgroundColor="#12243D" borderStyle="round" borderColor="#2E5477" paddingX={2} paddingY={1}>
         {await next(e)}
       </Box>
     )
@@ -635,7 +643,7 @@ export const register: Register = on => {
     if (e.props.scene === DATA_TREE) {
       return (
         <Shader module="./tree-shader.ts" values={{ fill: percent / 100, busy: isBusy ? 1 : 0 }}>
-          <Svg source={keepPhase(treeSvg(percent / 100, isBusy), now)} alt={`The portfolio's data tree, swaying, with a pile of fallen leaves: the chat's context is at ${percent}%`} isInteractive />
+          <Svg source={treeSvg(percent / 100, isBusy)} alt={`The portfolio's data tree, swaying, with a pile of fallen leaves: the chat's context is at ${percent}%`} isInteractive />
         </Shader>
       )
     }
