@@ -11,6 +11,11 @@ const H = 900
 const BOX_X = 0
 const BOX_Y = H - 800 + 40
 
+// The overlay: how much of the ground colour lies over the whole scene, so words read well in the app's own
+// see-through boxes. More while Claude works. tree-shader.ts dims its light and leaves to go with it.
+const OVERLAY = 0.5
+const OVERLAY_BUSY = 0.62
+
 export function treeSvg(isBusy = false) {
   // No animation in here: the app then draws it at the screen's full sharpness, and tree-shader.ts moves it.
   return (
@@ -20,7 +25,7 @@ export function treeSvg(isBusy = false) {
     `<g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BODY}</g>` +
     `<g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BACK}</g>` +
     `<rect y="${BOX_Y + 640}" width="${W}" height="${H - BOX_Y - 640}" fill="url(#foot)"/>` +
-    (isBusy ? `<rect width="${W}" height="${H}" fill="#050E1D" opacity=".4"/>` : '') +
+    `<rect width="${W}" height="${H}" fill="#050E1D" opacity="${isBusy ? OVERLAY_BUSY : OVERLAY}"/>` +
     '</svg>'
   )
 }

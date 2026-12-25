@@ -258,3 +258,15 @@ test('the look is sent again when the app joins the session, but not for a termi
   await $.session.attach({ surface: 'desktop', clientId: 'd' } as never)
   expect(scenes).toEqual(['timak-tree-data'])
 })
+
+test('an overlay covers the whole Timak Tree scene, idle and busy', async ($, on) => {
+  let isBusy = false
+  on('state.get', (_, e) => ({ value: { value: e.key === 'busy' ? isBusy : undefined, version: 1 } }))
+  for (const [state, opacity] of [[false, '0.5'], [true, '0.62']] as const) {
+    isBusy = state
+    const ui = await $.ui.mount({ plugin: 'timak-themes', surface: 'desktop', component: 'Backdrop', props: { scene: 'timak-tree-data', plugin: 'timak-themes', glass: false, overrideColorScheme: 'dark' } })
+    const source = String(((await ui.find({ type: 'Svg' }))?.props as { source?: string }).source)
+    expect(source.endsWith(`fill="#050E1D" opacity="${opacity}"/></svg>`)).toBe(true)
+    await ui.unmount()
+  }
+})
