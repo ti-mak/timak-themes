@@ -145,3 +145,27 @@ test('a usage reading without limits keeps the last known 5-hour and weekly figu
   await $.session.measure({ context: { tokens: 40000, window: 100000, percent: 40 }, rateLimits: [], cost: { usd: 2 }, changed: ['context', 'rateLimits', 'cost'] })
   expect(stored).toEqual({ context: 40, five: 11, fiveResetsAt: '2999-01-01T00:00:00.000Z', week: 85, weekResetsAt: '2999-01-01T00:00:00.000Z', usd: 2 })
 })
+
+test('a redraw carries every animation on from where it was, in each animated look', async ($, on) => {
+  let now = 1_000_000
+  let lookScene = 'timak-blue-lights'
+  on('state.get', (_, e) => (e.key === 'fill' ? { value: { value: 37, version: 1 } } : { value: { value: undefined, version: 0 } }))
+  on('clock.now', () => ({ value: now }))
+  const delays = async () => {
+    const ui = await $.ui.mount({ plugin: 'timak-themes', surface: 'desktop', component: 'Backdrop', props: { scene: lookScene, plugin: 'timak-themes', glass: false, overrideColorScheme: 'dark' } })
+    const svg = await ui.find({ type: 'Svg' })
+    await ui.unmount()
+    const source = String((svg?.props as { source?: string } | undefined)?.source ?? '')
+
+    return [...source.matchAll(/animation-delay:-([\d.]+)s|animation:[a-z]+ [\d.]+s[^;}]* -([\d.]+)s/g)].map(m => Number(m[1] ?? m[2]))
+  }
+  for (lookScene of ['timak-blue-lights', 'timak-orange-copper-field', 'timak-sakura-sky', 'timak-tree-data']) {
+    now = 1_000_000
+    const before = await delays()
+    now = 1_030_000
+    const after = await delays()
+    expect(before.length > 0).toBe(true)
+    expect(after.length).toBe(before.length)
+    expect(after.every((d, i) => Math.abs(d - (before[i] ?? 0) - 30) < 0.15)).toBe(true)
+  }
+})

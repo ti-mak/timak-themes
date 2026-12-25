@@ -164,6 +164,8 @@ export function sakuraSvg(fill: number, isDim = false): string {
 <rect width="100%" height="100%" fill="#0e0920" opacity="${VEIL + (isDim ? 0.06 : 0)}"/>
 <svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><g opacity="0.55">${petals.join('')}</g></svg>
 </svg>`
+  // The context now moves a point at a time, so keep only the latest few scenes.
+  if (cache.size >= 6) cache.delete(cache.keys().next().value as string)
   cache.set(key, svg)
 
   return svg

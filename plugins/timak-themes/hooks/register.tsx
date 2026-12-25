@@ -16,10 +16,7 @@ const VOLT = 'timak-volt-blobs'
 const SAKURA = 'timak-sakura-sky'
 const DATA_TREE = 'timak-tree-data'
 const PANE = 'timak-themes-switcher'
-// The scene changes at these context levels only, so it shifts now and then and each change means something.
-const STAGES = [0, 25, 50, 75, 90]
-const stageOf = (percent: number) => STAGES.filter(s => percent >= s).pop() ?? 0
-// How full the context is, as the stage it has reached.
+// How full the context is, as a whole percent: the scenes follow it smoothly, a point at a time.
 const fill = atom({ plugin: 'timak-themes', key: 'fill' } as const, 0)
 // True while Claude is working on a turn: the lines dim.
 const busy = atom({ plugin: 'timak-themes', key: 'busy' } as const, false)
@@ -296,11 +293,24 @@ async function apply($: EngineInterface, id: LookId) {
 // The highest warning given for this chat's context (80 or 90), so each shows once.
 let warned = 0
 
+// A scene is drawn again at each point the context fills, which would start its CSS animations over.
+// Pushing every animation's start back by the time of day carries each one on from where it was: an
+// animation's place is then the clock's time plus its own delay, the same before and after a redraw.
+function keepPhase(svg: string, now: number) {
+  const t = (now / 1000) % 86400
+  const later = (delay: number) => (delay + t).toFixed(1)
+
+  return svg
+    .replace(/animation-delay:-([\d.]+)s/g, (_, d: string) => `animation-delay:-${later(Number(d))}s`)
+    .replace(/style="([^"]*animation-duration:[^"]*)"/g, (all, css: string) => (css.includes('animation-delay') ? all : `style="${css};animation-delay:-${later(0)}s"`))
+    .replace(/animation:([a-z]+) ([\d.]+)s([^;}]*)/g, (all, name: string, dur: string, rest: string) => (/\d(\.\d+)?s/.test(rest) ? all : `animation:${name} ${dur}s${rest} -${later(0)}s`))
+}
+
 async function takeUsage($: EngineInterface, figures: Pick<SessionUsage, 'context' | 'rateLimits' | 'cost'>) {
   const { context, rateLimits, cost } = figures
   const percent = context.percent ?? (context.tokens !== undefined && context.window > 0 ? (context.tokens / context.window) * 100 : 0)
-  const step = stageOf(percent)
-  await update($, fill, old => (old === step ? old : step))
+  const whole = Math.max(0, Math.min(100, Math.round(percent)))
+  await update($, fill, old => (old === whole ? old : whole))
   const five = rateLimits.find(limit => limit.kind === 'five_hour')
   const week = rateLimits.find(limit => limit.kind === 'seven_day')
   // Not every reading carries the limits (some updates report none), so a reading without them
@@ -435,12 +445,12 @@ export const register: Register = on => {
         const p = Math.max(0, Math.min(100, Math.round(asked)))
         await update($, preview, () => p)
 
-        return { text: `${name} theme on, previewing the scene at ${p}% context (the ${stageOf(p)}% stage). Run /theme-${id} alone to follow the real context again.` }
+        return { text: `${name} theme on, previewing the scene at ${p}% context. Run /theme-${id} alone to follow the real context again.` }
       }
       await update($, preview, () => -1)
       await refreshFill($)
 
-      return { text: `${name} theme on. The scene follows this chat's context (at the ${await read($, fill)}% stage now; it changes at 25, 50, 75 and 90%).` }
+      return { text: `${name} theme on. The scene follows this chat's context (${await read($, fill)}% now), changing a little with every point it fills.` }
     })
   }
 
@@ -575,15 +585,17 @@ export const register: Register = on => {
     }
     const { Svg, Shader } = $.ui.resolve(e)
     const p = await read($, preview)
-    const percent = p >= 0 ? stageOf(p) : await read($, fill)
+    const percent = p >= 0 ? p : await read($, fill)
     const isBusy = await read($, busy)
+    // With no clock to read, animations simply start over at a redraw.
+    const now = await $.clock.now().catch(() => 0)
 
     if (e.props.scene === SAKURA) {
       const pulse = (await read($, tools)) % 2
 
       return (
         <Shader module="./sakura-shader.ts" values={{ pulse, dim: isBusy ? 1 : 0 }}>
-          <Svg source={sakuraSvg(percent / 100, isBusy)} alt={`An anime sky over a hillside city, ${percent < 60 ? 'in daylight' : percent < 90 ? 'at sunset' : 'at night'}: the chat's context is at the ${percent}% stage`} isInteractive />
+          <Svg source={keepPhase(sakuraSvg(percent / 100, isBusy), now)} alt={`An anime sky over a hillside city, ${percent < 60 ? 'in daylight' : percent < 90 ? 'at sunset' : 'at night'}: the chat's context is at ${percent}%`} isInteractive />
         </Shader>
       )
     }
@@ -591,7 +603,7 @@ export const register: Register = on => {
     if (e.props.scene === DATA_TREE) {
       return (
         <Shader module="./tree-shader.ts" values={{ fill: percent / 100, busy: isBusy ? 1 : 0 }}>
-          <Svg source={treeSvg(percent / 100, isBusy)} alt={`The portfolio's data tree, swaying, with a pile of fallen leaves: the chat's context is at the ${percent}% stage`} isInteractive />
+          <Svg source={keepPhase(treeSvg(percent / 100, isBusy), now)} alt={`The portfolio's data tree, swaying, with a pile of fallen leaves: the chat's context is at ${percent}%`} isInteractive />
         </Shader>
       )
     }
@@ -611,11 +623,11 @@ export const register: Register = on => {
 
       return (
         <Shader module="./copper-shader.ts" values={{ pulse, dim: isBusy ? 1 : 0 }}>
-          <Svg source={copperSvg(percent / 100, isBusy)} alt={`Copper contour hills and rising embers, ${percent}% as warm as a full context`} isInteractive />
+          <Svg source={keepPhase(copperSvg(percent / 100, isBusy), now)} alt={`Copper contour hills and rising embers, ${percent}% as warm as a full context`} isInteractive />
         </Shader>
       )
     }
 
-    return <Svg source={sceneSvg(percent / 100, isBusy)} alt={`Strings of blue light, ${percent}% as intense as a full context`} />
+    return <Svg source={keepPhase(sceneSvg(percent / 100, isBusy), now)} alt={`Strings of blue light, ${percent}% as intense as a full context`} />
   })
 }

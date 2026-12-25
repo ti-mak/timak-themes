@@ -128,6 +128,8 @@ export function copperSvg(fill: number, isDim = false): string {
 <svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMin meet">${top}</svg>
 <svg width="100%" height="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMax meet">${low}</svg>
 </svg>`
+  // The context now moves a point at a time, so keep only the latest few scenes.
+  if (cache.size >= 6) cache.delete(cache.keys().next().value as string)
   cache.set(key, svg)
 
   return svg

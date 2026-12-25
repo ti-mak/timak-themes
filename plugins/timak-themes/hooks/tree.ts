@@ -89,6 +89,8 @@ export function treeSvg(fill: number, isBusy = false) {
     `<g mask="url(#toward-chat)" opacity="${0.95 * dim}"><g class="sw"><g class="fl"><g transform="translate(${BOX_X} ${BOX_Y})">${TREE_BODY}</g></g></g>` +
     `<rect x="${BOX_X}" y="${BOX_Y + 560}" width="860" height="${H - BOX_Y - 560}" fill="url(#foot)"/></g>` +
     `<g opacity="${dim}">${pileSvg(fill)}</g></svg>`
+  // The context now moves a point at a time, so keep only the latest few scenes.
+  if (cache.size >= 6) cache.delete(cache.keys().next().value as string)
   cache.set(key, svg)
 
   return svg
