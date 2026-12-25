@@ -21,7 +21,7 @@ const HALF = 23
 // The most leaves lying in the two heaps, one on each side of the chat.
 const PILE = 130
 
-// The points light climbs, 20 for each of 12 limbs, in the tree's 860 by 800 box. Written by circuit.py.
+// The points light climbs, 20 for each of 12 limbs, in the tree's 860 by 800 box. Written by tools/circuit.py.
 const PER = 20
 // <limbs>
 const LIMBS = table([
