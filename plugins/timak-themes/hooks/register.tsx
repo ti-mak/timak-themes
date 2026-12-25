@@ -531,7 +531,9 @@ export const register: Register = on => {
     const u = await read($, usage)
     // In the app, a slim bar as in the Timak Tree mockup: a colored fill of whole-percent width in a
     // dark track a third of a line tall (red from 90%).
+    // Short enough that all of it fits on one line in the app; narrower still in a narrow window.
     // The terminal gets the 12-cell text bar.
+    const track = e.props.bodyColumns >= 80 ? 8 : 5
     const meter = (name: string, percent: number, after = '', fillColor = '#3FCBE6') => {
       const whole = Math.max(0, Math.min(100, Math.round(percent)))
 
@@ -543,11 +545,11 @@ export const register: Register = on => {
       ) : (
         <Box flexDirection="row" gap={1} alignItems="center">
           <Text>{name}</Text>
-          <Box width={12} height={0.3} backgroundColor="#1A2D45" overflow="hidden">
+          <Box width={track} height={0.3} backgroundColor="#1A2D45" overflow="hidden">
             <Box width={`${whole}%`} height={0.3} backgroundColor={whole >= 90 ? '#FF7070' : fillColor} />
           </Box>
           <Text weight="semibold">{whole}%</Text>
-          {after !== '' && <Text dimColor>{after}</Text>}
+          {after !== '' && <Text dimColor>{after.replace(/^ \(resets in (.+)\)$/, '$1 left')}</Text>}
         </Box>
       )
     }
@@ -562,6 +564,19 @@ export const register: Register = on => {
         {u.week !== undefined && meter('Weekly', u.week, '', '#A78BFF')}
         {meter('Context', u.context, '', '#22C3E6')}
         {u.usd !== undefined && <Text dimColor>${u.usd.toFixed(2)}</Text>}
+      </Box>
+    )
+  })
+
+  // A slash command's printed reply has no card of its own, and `style` has no rule for it, so over the
+  // tree its words sat on the branches. Give it the same solid card as Claude's replies.
+  on('ui.render', { component: 'CommandOutput' }, async ($, e, next) => {
+    if (e.surface === 'terminal' || (await read($, look)) !== 'timak-tree') return next(e)
+    const { Box } = $.ui.resolve(e)
+
+    return (
+      <Box backgroundColor="#12243D" paddingX={2} paddingY={1}>
+        {await next(e)}
       </Box>
     )
   })
