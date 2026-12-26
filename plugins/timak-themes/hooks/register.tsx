@@ -384,6 +384,22 @@ function keepPhase(svg: string, now: number) {
     .replace(/animation:([a-z]+) ([\d.]+)s([^;}]*)/g, (all, name: string, dur: string, rest: string) => (/\d(\.\d+)?s/.test(rest) ? all : `animation:${name} ${dur}s${rest} -${later(0)}s`))
 }
 
+type Limits = Pick<Usage, 'five' | 'fiveResetsAt' | 'week' | 'weekResetsAt'>
+
+// The limits any chat on this computer last heard of. The app reports them only once a reply has come in, so a
+// chat just opened or restarted has none of its own yet.
+async function keptLimits($: EngineInterface): Promise<Limits> {
+  try {
+    const kept = await $.store.get('limits')
+
+    return typeof kept === 'object' && kept !== null ? (kept as Limits) : {}
+  } catch (error) {
+    $.ui.log(String(error))
+
+    return {}
+  }
+}
+
 async function takeUsage($: EngineInterface, figures: Pick<SessionUsage, 'context' | 'rateLimits' | 'cost'>) {
   const { context, rateLimits, cost } = figures
   const percent = context.percent ?? (context.tokens !== undefined && context.window > 0 ? (context.tokens / context.window) * 100 : 0)
@@ -395,7 +411,11 @@ async function takeUsage($: EngineInterface, figures: Pick<SessionUsage, 'contex
   // keeps the last known figures until that window resets, instead of blanking the meter.
   const now = await $.clock.now()
   const live = (resetsAt: string | undefined) => resetsAt === undefined || Date.parse(resetsAt) > now
-  await update($, usage, old => {
+  const had = await read($, usage)
+  const isShort = (five === undefined && had.five === undefined) || (week === undefined && had.week === undefined)
+  const kept = isShort ? await keptLimits($) : {}
+  await update($, usage, mine => {
+    const old: Usage = { ...kept, ...mine }
     const next: Usage = { context: Math.round(percent) }
     if (five !== undefined) {
       next.five = five.percentUsed
@@ -416,6 +436,17 @@ async function takeUsage($: EngineInterface, figures: Pick<SessionUsage, 'contex
 
     return next
   })
+  if (five !== undefined || week !== undefined) {
+    const { five: a, fiveResetsAt: b, week: c, weekResetsAt: d } = await read($, usage)
+    // Only what moved is written, as every chat shares the one file.
+    if (a !== had.five || b !== had.fiveResetsAt || c !== had.week || d !== had.weekResetsAt) {
+      try {
+        await $.store.set('limits', { five: a, fiveResetsAt: b, week: c, weekResetsAt: d })
+      } catch (error) {
+        $.ui.log(String(error))
+      }
+    }
+  }
 
   if (percent < 50) warned = 0
   if ((await read($, look)) !== 'timak-sakura') return
@@ -644,18 +675,23 @@ export const register: Register = on => {
     const isOpen = e.surface !== 'terminal' && (await read($, isPicking))
     const sky = u.context < 60 ? 'day' : u.context < 90 ? 'dusk' : 'night'
 
-    const band = (
+    const figures = (
       <Box flexDirection="row" gap={2} flexWrap="wrap" alignItems="center">
         {isSakura && <Text color="#ff9ec4">✿ {sky}</Text>}
         {u.five !== undefined && meter('5-hour', u.five, colors.five, untilReset(u.fiveResetsAt, now))}
         {u.week !== undefined && meter('Weekly', u.week, colors.week)}
         {meter('Context', u.context, colors.context)}
         {u.usd !== undefined && <Text dimColor>${u.usd.toFixed(2)}</Text>}
-        {e.surface !== 'terminal' && id in LOOKS && (
-          <Button key="themes" label={`Themes: ${LOOKS[id as LookId].name} is on`} onPress={() => update($, isPicking, was => !was)}>
-            <Text color={colors.five}>●</Text> {short(id as LookId)} {isOpen ? '▾' : '▴'}
-          </Button>
-        )}
+      </Box>
+    )
+    if (e.surface === 'terminal' || !(id in LOOKS)) return figures
+    // The figures at the left and the switcher's button at the right edge, whether its row is open or not.
+    const band = (
+      <Box flexDirection="row" gap={2} width="100%" justifyContent="space-between" alignItems="center">
+        {figures}
+        <Button key="themes" label={`Themes: ${LOOKS[id as LookId].name} is on`} onPress={() => update($, isPicking, was => !was)}>
+          <Text color={colors.five}>●</Text> {short(id as LookId)} {isOpen ? '▾' : '▴'}
+        </Button>
       </Box>
     )
     if (!isOpen) return band
@@ -664,7 +700,7 @@ export const register: Register = on => {
     const usual = await read($, standard)
 
     return (
-      <Box flexDirection="column" gap="sm">
+      <Box flexDirection="column" gap="sm" width="100%">
         <Box flexDirection="row" gap="sm" flexWrap="wrap" alignItems="center">
           {(Object.keys(LOOKS) as LookId[]).map(one => (
             <Button key={`pick-${one}`} label={`${LOOKS[one].name}${one === id ? ', on' : ''}${one === usual ? ', default' : ''}`} variant={one === id ? 'primary' : 'secondary'} onPress={async () => void (await pick($, one))}>

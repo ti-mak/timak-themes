@@ -143,7 +143,7 @@ test('the band leads with bars for the 5-hour and weekly limits, then context', 
 test('the app draws the band with slim bars, usage first', async ($, on) => {
   figures(on, 'timak-tree-data')
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  const fills = (await ui.findAll({ type: 'Box' })).filter(b => typeof b.props.width === 'string')
+  const fills = (await ui.findAll({ type: 'Box' })).filter(b => typeof b.props.width === 'string' && b.props.backgroundColor !== undefined)
   expect(fills.map(b => b.props.width)).toEqual(['18%', '9%', '42%'])
   await ui.unmount()
 })
@@ -170,7 +170,7 @@ test('the bars take the colours of the look, in the app and the terminal', async
     lookId = id
     context = 42
     const app = await $.ui.mount({ ...BAND, surface: 'desktop' })
-    const fills = (await app.findAll({ type: 'Box' })).filter(b => typeof b.props.width === 'string')
+    const fills = (await app.findAll({ type: 'Box' })).filter(b => typeof b.props.width === 'string' && b.props.backgroundColor !== undefined)
     expect(fills.map(b => b.props.backgroundColor)).toEqual(colors)
     await app.unmount()
     const terminal = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -179,7 +179,7 @@ test('the bars take the colours of the look, in the app and the terminal', async
     await terminal.unmount()
     context = 93
     const full = await $.ui.mount({ ...BAND, surface: 'desktop' })
-    const last = (await full.findAll({ type: 'Box' })).filter(b => typeof b.props.width === 'string')[2]
+    const last = (await full.findAll({ type: 'Box' })).filter(b => typeof b.props.width === 'string' && b.props.backgroundColor !== undefined)[2]
     expect(colors.includes(String(last?.props.backgroundColor))).toBe(false)
     reds.add(last?.props.backgroundColor)
     await full.unmount()
@@ -437,4 +437,23 @@ test('at your next message an open chat takes the new default', async ($, on) =>
   on('turn.start', (_, e) => ({ turnId: (e as { turnId?: string }).turnId }) as never)
   await $.turn.start({ turnId: 't1' } as never)
   expect(c.worn).toEqual(['timak-volt-blobs'])
+})
+
+test('a chat just opened shows the limits another chat last heard of', async ($, on) => {
+  const c = chat(on as never, 'timak-tree')
+  let limits: unknown[] = [{ kind: 'five_hour', percentUsed: 11, resetsAt: '2999-01-01T00:00:00.000Z' }, { kind: 'seven_day', percentUsed: 20, resetsAt: '2999-01-01T00:00:00.000Z' }]
+  on('session.measure', (_, e) => e as never)
+  const measure = () => $.session.measure({ context: { window: 100, percent: 27 }, rateLimits: limits, changed: ['context'] } as never)
+  await measure()
+  expect((c.store.limits as { five: number; week: number }).five).toBe(11)
+  // A restart: the chat forgets, and the app has nothing to tell it yet.
+  delete c.state.usage
+  limits = []
+  await measure()
+  expect(c.state.usage).toEqual({ context: 27, five: 11, fiveResetsAt: '2999-01-01T00:00:00.000Z', week: 20, weekResetsAt: '2999-01-01T00:00:00.000Z' })
+  // A window that has reset since is not shown.
+  c.store.limits = { five: 90, fiveResetsAt: '1960-01-01T00:00:00.000Z', week: 20, weekResetsAt: '2999-01-01T00:00:00.000Z' }
+  delete c.state.usage
+  await measure()
+  expect(c.state.usage).toEqual({ context: 27, week: 20, weekResetsAt: '2999-01-01T00:00:00.000Z' })
 })
