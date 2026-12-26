@@ -92,7 +92,7 @@ test('the themes pane gives every card a row of its own, all previews one shape'
       expect((await ui.find({ key })) !== undefined).toBe(true)
     }
     const boxes = await ui.findAll({ type: 'Box' })
-    expect(boxes.some(b => b.props.flexDirection === 'row' || b.props.width === '50%')).toBe(false)
+    expect(boxes.some(b => b.props.width === '50%')).toBe(false)
     // The same line of no height in each card holds them all at the pane's full width.
     const spacers = boxes.filter(b => b.props.height === 0 && b.props.overflow === 'hidden')
     expect(spacers.length).toBe(5)
@@ -244,8 +244,8 @@ test('/theme-timak-tree never turns glass on, which blanks the backdrop in the a
 
     return { value: { isDrawn: true } as never }
   })
-  on('store.set', () => ({ value: undefined }) as never)
-  on('state.get', () => ({ value: { value: undefined, version: 0 } }))
+  on('store.get', () => ({ value: undefined }) as never)
+  on('state.get', (_, e) => ({ value: { value: e.key === 'standard' ? 'timak-blue' : undefined, version: 1 } }))
   on('state.set', () => ({ value: { isSet: true, version: 1 } }) as never)
   on('session.usage', () => ({ value: { context: { window: 0 }, rateLimits: [], cost: { usd: 0 } } }) as never)
   on('clock.now', () => ({ value: 0 }))
@@ -294,6 +294,7 @@ test('the look is sent again when the app joins the session, but not for a termi
   const scenes: unknown[] = []
   on('state.get', (_, e) => ({ value: { value: e.key === 'look' ? 'timak-tree' : undefined, version: 1 } }))
   on('state.set', () => ({ value: { isSet: true, version: 1 } }))
+  on('store.get', () => ({ value: 'timak-tree' }) as never)
   on('session.attach', (_, e) => ({ clientId: e.clientId }))
   on('theme.set', (_, e) => {
     scenes.push((e as { backdrop?: { scene?: unknown } }).backdrop?.scene)
@@ -328,4 +329,112 @@ test('/timak-themes opens the switcher', async ($, on) => {
   const ran = await $.command.run({ command: 'timak-themes', args: '' } as never)
   expect(JSON.stringify(ran).includes('Themes pane opened')).toBe(true)
   expect(opened).toEqual(['timak-themes-switcher'])
+})
+
+// A chat with a memory: what it keeps, what the computer keeps, and each look it puts on.
+function chat(on: On, stored: string | undefined) {
+  const state: Record<string, unknown> = {}
+  const store: Record<string, unknown> = { look: stored }
+  const worn: unknown[] = []
+  const other: string[] = []
+  on('state.get', (_, e) => ({ value: { value: state[String(e.key)], version: 1 } }))
+  on('state.set', (_, e) => {
+    state[String(e.key)] = (e as { value?: unknown }).value
+
+    return { value: { isSet: true, version: 1 } }
+  })
+  on('store.get', (_, e) => ({ value: store[String(e.key)] }))
+  on('store.set', (_, e) => {
+    store[String(e.key)] = (e as { value?: unknown }).value
+
+    return { value: undefined }
+  })
+  on('theme.set', (_, e) => {
+    worn.push((e as { backdrop?: { scene?: unknown } }).backdrop?.scene)
+
+    return { value: { isDrawn: true, requestId: 'backdrop' } }
+  })
+  on('clock.now', () => ({ value: 0 }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('ui.open', () => {
+    other.push('pane')
+
+    return { value: { isPlaced: true } }
+  })
+  for (const event of ['prompt.submit', 'turn.abort', 'session.send']) {
+    try {
+      on(event, () => {
+        other.push(event)
+
+        return { value: undefined }
+      })
+    } catch {
+      // Not an event of this build.
+    }
+  }
+
+  return { state, store, worn, other }
+}
+
+const WORKING = { ...BAND, surface: 'desktop', props: { ...BAND.props, isWorking: true } } as const
+
+test('the switcher in the band changes this chat mid-reply, and sends nothing', async ($, on) => {
+  const c = chat(on as never, 'timak-tree')
+  c.state.look = 'timak-tree'
+  c.state.standard = 'timak-tree'
+  const press = async (key: string) => {
+    const ui = await $.ui.mount(WORKING)
+    await ui.press({ key })
+    await ui.unmount()
+  }
+  const shut = await $.ui.mount(WORKING)
+  expect(await shut.find({ key: 'pick-timak-volt' })).toBe(undefined)
+  await shut.unmount()
+  await press('themes')
+  expect(c.state.isPicking).toBe(true)
+  await press('pick-timak-volt')
+  expect(c.worn).toEqual(['timak-volt-blobs'])
+  expect(c.state.own).toBe('timak-volt')
+  // The default stands until it is asked to change.
+  expect(c.store.look).toBe('timak-tree')
+  await press('make-default')
+  expect(c.store.look).toBe('timak-volt')
+  expect(c.state.own).toBe('')
+  const now = await $.ui.mount(WORKING)
+  expect(await now.find({ key: 'make-default' })).toBe(undefined)
+  await now.unmount()
+  expect(c.other).toEqual([])
+  await press('previews')
+  expect(c.other).toEqual(['pane'])
+  await press('themes')
+  expect(c.state.isPicking).toBe(false)
+})
+
+test('the terminal keeps its band as it was, with no switcher', async ($, on) => {
+  const c = chat(on as never, 'timak-tree')
+  c.state.look = 'timak-tree'
+  c.state.isPicking = true
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ key: 'themes' })).toBe(undefined)
+  expect(await ui.find({ key: 'pick-timak-volt' })).toBe(undefined)
+  await ui.unmount()
+})
+
+test('an open chat takes a new default, unless it has a look of its own', async ($, on) => {
+  const c = chat(on as never, 'timak-tree')
+  on('session.attach', (_, e) => ({ clientId: e.clientId }))
+  c.state.look = 'timak-blue'
+  await $.session.attach({ surface: 'desktop', clientId: 'a' } as never)
+  expect(c.worn).toEqual(['timak-tree-data'])
+  c.state.own = 'timak-sakura'
+  await $.session.attach({ surface: 'desktop', clientId: 'b' } as never)
+  expect(c.worn).toEqual(['timak-tree-data', 'timak-sakura-sky'])
+})
+
+test('at your next message an open chat takes the new default', async ($, on) => {
+  const c = chat(on as never, 'timak-volt')
+  c.state.look = 'timak-tree'
+  on('turn.start', (_, e) => ({ turnId: (e as { turnId?: string }).turnId }) as never)
+  await $.turn.start({ turnId: 't1' } as never)
+  expect(c.worn).toEqual(['timak-volt-blobs'])
 })

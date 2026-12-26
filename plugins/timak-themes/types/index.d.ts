@@ -5,6 +5,6 @@ export type Usage = { context: Percent; five?: Percent; fiveResetsAt?: string; w
 
 declare module 'claude-code' {
   interface PluginState {
-    'timak-themes': { fill: Percent; preview: Percent; busy: boolean; tools: number; look: string; usage: Usage; pictured: string[] }
+    'timak-themes': { fill: Percent; preview: Percent; busy: boolean; tools: number; look: string; usage: Usage; pictured: string[]; standard: string; own: string; isPicking: boolean }
   }
 }
