@@ -52,8 +52,9 @@ Start a new chat afterwards. Timak Blue turns on by itself.
 
 ## Use
 
+- Press the theme's name at the end of the bar above the message box to switch without typing, even while Claude is replying. *Make default* sets it for your other chats and new ones.
 - `/timak-themes` opens a pane with a live preview of each look. Press one to switch.
-- Or switch directly with the commands in the table. Your last choice is remembered.
+- Or switch directly with the commands in the table. They change the chat you're in; *Make default* changes the rest.
 - Add a number to preview a theme at that context level, for example `/theme-timak-sakura 90`. Run the command without a number to follow the real context again.
 
 In a terminal, use the commands instead of the pane. The animated backdrops are made for the desktop app.

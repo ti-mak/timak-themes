@@ -26,6 +26,12 @@ const preview = atom({ plugin: 'timak-themes', key: 'preview' } as const, -1)
 const tools = atom({ plugin: 'timak-themes', key: 'tools' } as const, 0)
 // Which look is on, so the Sakura band and the switcher know.
 const look = atom({ plugin: 'timak-themes', key: 'look' } as const, 'timak-blue')
+// The look every chat uses unless it has its own (kept in the store under 'look'), as last read.
+const standard = atom({ plugin: 'timak-themes', key: 'standard' } as const, 'timak-blue')
+// The look picked for this chat alone; '' while it follows the default. Kept with the conversation.
+const own = atom({ plugin: 'timak-themes', key: 'own' } as const, '')
+// True while the switcher's row is open above the usage band.
+const isPicking = atom({ plugin: 'timak-themes', key: 'isPicking' } as const, false)
 // Context, limits and cost for the Sakura usage band.
 const usage = atom({ plugin: 'timak-themes', key: 'usage' } as const, { context: 0 } as Usage)
 
@@ -286,6 +292,11 @@ const BARS: Record<LookId, { five: string; week: string; context: string; track:
   'timak-tree': { five: '#5B8CFF', week: '#A78BFF', context: '#22C3E6', track: '#1A2D45', full: '#FF7070' },
 }
 
+// 'Tree' for Timak Tree.
+function short(id: LookId) {
+  return LOOKS[id].name.replace('Timak ', '')
+}
+
 async function apply($: EngineInterface, id: LookId) {
   const { look: chosen, problems } = LOOKS[id]
   await update($, look, () => id)
@@ -302,6 +313,48 @@ async function apply($: EngineInterface, id: LookId) {
 
     return $.theme.set(plain)
   }
+}
+
+// The default look, from the store that every chat on this computer shares.
+async function readStandard($: EngineInterface): Promise<LookId> {
+  let saved: unknown
+  try {
+    saved = await $.store.get('look')
+  } catch (error) {
+    // The store is busy: go on with the default as last read.
+    $.ui.log(String(error))
+    saved = await read($, standard)
+  }
+  // 'portfolio' is what an earlier version stored for Timak Orange.
+  const id: LookId = saved === 'portfolio' ? 'timak-orange' : typeof saved === 'string' && saved in LOOKS ? (saved as LookId) : 'timak-blue'
+  await update($, standard, () => id)
+
+  return id
+}
+
+// The look this chat should wear: its own, else the default.
+async function wanted($: EngineInterface): Promise<LookId> {
+  const id = await readStandard($)
+  const mine = await read($, own)
+
+  return mine in LOOKS ? (mine as LookId) : id
+}
+
+// Puts a look on in this chat alone. Picking the default itself goes back to following it.
+async function pick($: EngineInterface, id: LookId) {
+  const isStandard = id === (await readStandard($))
+  await update($, own, () => (isStandard ? '' : id), { lasts: 'transcript' })
+
+  return apply($, id)
+}
+
+// Makes this chat's look the default. Other chats take it at their next message, or when they open.
+async function makeStandard($: EngineInterface) {
+  const id = (await read($, look)) as LookId
+  await $.store.set('look', id)
+  await update($, standard, () => id)
+  await update($, own, () => '', { lasts: 'transcript' })
+  $.ui.toast(`${LOOKS[id].name} is now the default theme. Other open chats change at their next message.`)
 }
 
 // Sends the look again after a wait, for as long as no client draws it.
@@ -442,10 +495,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'theme-timak-tree', description: 'Switch to the Timak Tree theme: a circuit-board tree with falling leaves' })
     await $.command.register({ name: 'timak-themes', description: 'Preview your Timak themes and switch between them' })
     await update($, busy, () => false)
-    const saved = await $.store.get('look')
-    // 'portfolio' is the id an earlier version stored.
-    // 'portfolio' is what an earlier version stored for Timak Orange.
-    const id: LookId = saved === 'portfolio' ? 'timak-orange' : typeof saved === 'string' && saved in LOOKS ? (saved as LookId) : 'timak-blue'
+    const id = await wanted($)
     await refreshFill($)
     const set = await apply($, id)
 
@@ -459,15 +509,14 @@ export const register: Register = on => {
   // The app joining the session: send it the look again, so one changed by a reload draws at once.
   on('session.attach', async ($, e, next) => {
     const attached = await next(e)
-    if (e.surface !== 'terminal') await apply($, (await read($, look)) as LookId)
+    if (e.surface !== 'terminal') await apply($, await wanted($))
 
     return attached
   })
 
   for (const id of Object.keys(LOOKS) as LookId[]) {
     on('command.run', { command: `theme-${id}` }, async ($, e) => {
-      await $.store.set('look', id)
-      const set = await apply($, id)
+      const set = await pick($, id)
       if (!set.isDrawn) return { text: `${LOOKS[id].name} saved, but not drawn here: ${set.reason}` }
       const name = LOOKS[id].name
 
@@ -483,7 +532,7 @@ export const register: Register = on => {
       await update($, preview, () => -1)
       await refreshFill($)
 
-      return { text: `${name} theme on. The scene follows this chat's context (${await read($, fill)}% now), changing a little with every point it fills.` }
+      return { text: `${name} theme on in this chat. The scene follows this chat's context (${await read($, fill)}% now), changing a little with every point it fills.` }
     })
   }
 
@@ -499,6 +548,7 @@ export const register: Register = on => {
     // The terminal has no Svg: there the cards are words alone.
     const Svg = 'Svg' in elements ? elements.Svg : undefined
     const current = await read($, look)
+    const usual = await read($, standard)
 
     const card = (one: (typeof CARDS)[number]) => {
       const isOn = current === one.id
@@ -510,8 +560,7 @@ export const register: Register = on => {
           label={`${name}${isOn ? ' (on)' : ''}: ${one.blurb}`}
           plain
           onPress={async () => {
-            await $.store.set('look', one.id)
-            await apply($, one.id)
+            await pick($, one.id)
           }}
         >
           <Box flexDirection="column" gap="sm" padding="sm" borderStyle="round" borderColor={isOn ? 'fill-accent' : 'border'}>
@@ -524,6 +573,7 @@ export const register: Register = on => {
               <Text weight="semibold" wrap="truncate">
                 {name}
                 {isOn ? '  (on)' : ''}
+                {usual === one.id ? '  · default' : ''}
               </Text>
               <Text dimColor size="footnote" wrap="truncate">
                 {one.blurb}
@@ -542,6 +592,10 @@ export const register: Register = on => {
     // One card a row, as wide as the pane.
     return (
       <Box flexDirection="column" gap="sm">
+        <Box flexDirection="row" gap="sm" alignItems="center" flexWrap="wrap">
+          <Text dimColor>A press changes this chat only.</Text>
+          {current !== usual && current in LOOKS && <Button key="make-default" label={`Make ${LOOKS[current as LookId].name} the default`} onPress={() => makeStandard($)} />}
+        </Box>
         {CARDS.map(one => (
           <Box key={`cell-${one.id}`} width="100%">
             {card(one)}
@@ -554,13 +608,13 @@ export const register: Register = on => {
   // The usage band above the message box, in every theme: the 5-hour and weekly limits first, each
   // with the same 12-cell bar as context, then context, then cost.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
     const u = await read($, usage)
     // In the app, a slim bar as in the Timak Tree mockup: a colored fill of whole-percent width in a
     // dark track a third of a line tall (red from 90%), in the look's own colours.
     // Short enough that all of it fits on one line in the app; narrower still in a narrow window.
     // The terminal gets the 12-cell text bar.
-    const track = e.props.bodyColumns >= 80 ? 8 : 5
+    const track = e.props.bodyColumns >= 80 ? 6 : 4
     const id = await read($, look)
     const colors = BARS[id in BARS ? (id as LookId) : 'timak-blue']
     const meter = (name: string, percent: number, own: string, after = '') => {
@@ -587,15 +641,40 @@ export const register: Register = on => {
     }
     const now = await $.clock.now()
     const isSakura = id === 'timak-sakura'
+    const isOpen = e.surface !== 'terminal' && (await read($, isPicking))
     const sky = u.context < 60 ? 'day' : u.context < 90 ? 'dusk' : 'night'
 
-    return (
-      <Box flexDirection="row" gap={2} flexWrap="wrap">
+    const band = (
+      <Box flexDirection="row" gap={2} flexWrap="wrap" alignItems="center">
         {isSakura && <Text color="#ff9ec4">✿ {sky}</Text>}
         {u.five !== undefined && meter('5-hour', u.five, colors.five, untilReset(u.fiveResetsAt, now))}
         {u.week !== undefined && meter('Weekly', u.week, colors.week)}
         {meter('Context', u.context, colors.context)}
         {u.usd !== undefined && <Text dimColor>${u.usd.toFixed(2)}</Text>}
+        {e.surface !== 'terminal' && id in LOOKS && (
+          <Button key="themes" label={`Themes: ${LOOKS[id as LookId].name} is on`} onPress={() => update($, isPicking, was => !was)}>
+            <Text color={colors.five}>●</Text> {short(id as LookId)} {isOpen ? '▾' : '▴'}
+          </Button>
+        )}
+      </Box>
+    )
+    if (!isOpen) return band
+
+    // The switcher: a press changes this chat at once, with nothing sent, so a reply under way goes on.
+    const usual = await read($, standard)
+
+    return (
+      <Box flexDirection="column" gap="sm">
+        <Box flexDirection="row" gap="sm" flexWrap="wrap" alignItems="center">
+          {(Object.keys(LOOKS) as LookId[]).map(one => (
+            <Button key={`pick-${one}`} label={`${LOOKS[one].name}${one === id ? ', on' : ''}${one === usual ? ', default' : ''}`} variant={one === id ? 'primary' : 'secondary'} onPress={async () => void (await pick($, one))}>
+              <Text color={BARS[one].five}>●</Text> {short(one)}
+            </Button>
+          ))}
+          {id === usual ? <Text dimColor>✓ Default</Text> : <Button key="make-default" label="Make default" onPress={() => makeStandard($)} />}
+          <Button key="previews" label="Previews" onPress={async () => void (await $.ui.open({ id: PANE, title: 'Themes' }))} />
+        </Box>
+        {band}
       </Box>
     )
   })
@@ -677,6 +756,9 @@ export const register: Register = on => {
 
   on('turn.start', async ($, e, next) => {
     await update($, busy, () => true)
+    // A default picked in another chat since.
+    const id = await wanted($)
+    if (id !== (await read($, look))) await apply($, id)
 
     return next(e)
   })
