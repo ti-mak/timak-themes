@@ -457,3 +457,16 @@ test('a chat just opened shows the limits another chat last heard of', async ($,
   await measure()
   expect(c.state.usage).toEqual({ context: 27, week: 20, weekResetsAt: '2999-01-01T00:00:00.000Z' })
 })
+
+test('Sakura takes shorter bars, so its sky label and the cost share one line', async ($, on) => {
+  let lookId = 'timak-sakura'
+  on('state.get', (_, e) => ({ value: { value: e.key === 'look' ? lookId : e.key === 'usage' ? { context: 42, five: 18, week: 9, usd: 20.44 } : undefined, version: 1 } }))
+  on('clock.now', () => ({ value: 0 }))
+  for (const [id, cells] of [['timak-sakura', 4], ['timak-tree', 6]] as const) {
+    lookId = id
+    const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    const tracks = (await ui.findAll({ type: 'Box' })).filter(b => typeof b.props.width === 'number')
+    expect(tracks.map(b => b.props.width)).toEqual([cells, cells, cells])
+    await ui.unmount()
+  }
+})
