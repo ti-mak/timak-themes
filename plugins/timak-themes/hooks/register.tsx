@@ -645,8 +645,9 @@ export const register: Register = on => {
     // dark track a third of a line tall (red from 90%), in the look's own colours.
     // Short enough that all of it fits on one line in the app; narrower still in a narrow window.
     // The terminal gets the 12-cell text bar.
-    const track = e.props.bodyColumns >= 80 ? 6 : 4
     const id = await read($, look)
+    // Sakura's sky label needs the room that two cells of each bar take.
+    const track = e.props.bodyColumns >= 80 && id !== 'timak-sakura' ? 6 : 4
     const colors = BARS[id in BARS ? (id as LookId) : 'timak-blue']
     const meter = (name: string, percent: number, own: string, after = '') => {
       const whole = Math.max(0, Math.min(100, Math.round(percent)))
@@ -676,7 +677,7 @@ export const register: Register = on => {
     const sky = u.context < 60 ? 'day' : u.context < 90 ? 'dusk' : 'night'
 
     const figures = (
-      <Box flexDirection="row" gap={2} flexWrap="wrap" alignItems="center">
+      <Box flexDirection="row" gap={isSakura && e.surface !== 'terminal' ? 1.5 : 2} flexWrap="wrap" alignItems="center">
         {isSakura && <Text color="#ff9ec4">✿ {sky}</Text>}
         {u.five !== undefined && meter('5-hour', u.five, colors.five, untilReset(u.fiveResetsAt, now))}
         {u.week !== undefined && meter('Weekly', u.week, colors.week)}
